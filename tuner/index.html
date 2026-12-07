@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f1115">
+<title>튜너 — 기타 · 트럼펫</title>
+<meta name="description" content="소리를 내면 음을 알려주는 튜너. 설치 없이 바로 쓸 수 있어요.">
+<meta property="og:title" content="튜너 — 기타 · 트럼펫">
+<meta property="og:description" content="소리를 내면 음을 알려주는 튜너. 설치 없이 바로 쓸 수 있어요.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #181b22;
+    --line: #2b303b;
+    --text: #eceef3;
+    --dim: #8b91a1;
+    --warn: #ffb547;
+    --ok: #3ddc84;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    display: flex;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .app {
+    width: 100%;
+    max-width: 460px;
+    min-height: 100dvh;
+    padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  header { display: flex; align-items: center; justify-content: space-between; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .ref { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--panel); border-radius: 14px; }
+  .modes button { border: 0; background: transparent; border-radius: 10px; padding: 11px; font-size: 16px; font-weight: 600; color: var(--dim); }
+  .modes button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+
+  /* ── 게이지 ── */
+  .gauge { position: relative; width: 100%; aspect-ratio: 320 / 190; }
+  .gauge svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .tick { stroke: var(--line); stroke-width: 2; stroke-linecap: round; }
+  .tick.major { stroke: #4a5162; }
+  .zone { fill: none; stroke: var(--ok); stroke-width: 14; opacity: 0.16; }
+  .scale { fill: var(--dim); font-size: 10px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+  .side { fill: #4a5162; font-size: 12px; font-weight: 600; transition: fill .12s; }
+  .needle { stroke: var(--warn); stroke-width: 5; stroke-linecap: round; transition: stroke .12s, opacity .2s; }
+
+  .note {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; justify-content: center; align-items: flex-start;
+    line-height: 1; font-weight: 700; letter-spacing: -0.03em;
+    transition: color .12s, opacity .2s;
+  }
+  .note .letter { font-size: clamp(84px, 30vw, 124px); }
+  .note.wide .letter { font-size: clamp(68px, 24vw, 100px); }
+  .note .marks { display: flex; flex-direction: column; justify-content: space-between; align-self: stretch; padding: 6% 0 4% 4px; min-width: 28px; }
+  .note .acc { font-size: 34px; font-weight: 600; min-height: 34px; }
+  .note .oct { font-size: 24px; font-weight: 500; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+  .is-idle .needle { opacity: 0.25; }
+  .is-idle .note { color: #4a5162; }
+  .is-held .needle, .is-held .note { opacity: 0.45; }
+  .is-live.is-ok .needle { stroke: var(--ok); }
+  .is-live.is-ok .note { color: var(--ok); }
+  .is-live.is-ok .zone { opacity: 0.4; }
+  .is-live.is-flat .side.flat, .is-live.is-sharp .side.sharp { fill: var(--warn); }
+
+  /* ── 숫자 · 안내 ── */
+  .readout { display: flex; justify-content: center; gap: 20px; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--dim); min-height: 24px; }
+  .readout b { color: var(--text); font-weight: 600; }
+  .status { text-align: center; font-size: 15px; min-height: 22px; color: var(--dim); }
+  .is-live.is-ok .status { color: var(--ok); }
+  .is-live.is-flat .status, .is-live.is-sharp .status { color: var(--warn); }
+  .status.error { color: #ff7a7a; }
+
+  /* ── 마이크 ── */
+  .mic { display: flex; align-items: center; gap: 12px; }
+  .level { flex: 1; height: 4px; border-radius: 2px; background: var(--panel); overflow: hidden; }
+  .level i { display: block; height: 100%; width: 100%; background: var(--dim); transform-origin: left; transform: scaleX(0); }
+  .mic button {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 999px;
+    padding: 6px 14px; font-size: 13px; color: var(--dim);
+  }
+  .start {
+    border: 0; border-radius: 14px; padding: 16px; font-size: 17px; font-weight: 600;
+    background: var(--text); color: var(--bg);
+  }
+  .start:active { transform: scale(0.99); }
+  [hidden] { display: none !important; }
+
+  /* ── 줄 ── */
+  .strings { display: flex; gap: 8px; justify-content: center; min-height: 52px; }
+  .strings button {
+    flex: 1; max-width: 96px; height: 52px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--panel);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font-weight: 600; font-size: 16px; transition: border-color .12s, color .12s, background .12s;
+  }
+  .strings button small { font-size: 10px; font-weight: 500; color: var(--dim); }
+  .strings button.near { border-color: var(--warn); }
+  .strings button.on { border-color: var(--warn); color: var(--warn); }
+  .is-ok .strings button.on { border-color: var(--ok); color: var(--ok); background: rgba(61, 220, 132, 0.1); }
+
+  /* ── 설정 ── */
+  .settings { margin-top: auto; background: var(--panel); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .row > span { color: var(--dim); flex: none; }
+  .seg button {
+    flex: none; border: 1px solid var(--line); background: transparent; border-radius: 999px;
+    padding: 7px 13px; font-size: 14px; color: var(--dim); white-space: nowrap;
+  }
+  .seg button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+  .seg { display: flex; gap: 6px; }
+  .stepper { display: flex; align-items: center; gap: 4px; }
+  .stepper button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; font-size: 18px; line-height: 1; }
+  .stepper output { min-width: 68px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  /* ── 웹에서만 보이는 꼬리말 ── */
+  .web { text-align: center; font-size: 13px; line-height: 1.6; color: var(--dim); word-break: keep-all; }
+  .web a { display: inline-block; padding: 6px 4px; color: var(--text); font-weight: 600; text-underline-offset: 3px; }
+  .web p { margin: 0; }
+</style>
+</head>
+<body>
+<main class="app is-idle" id="app">
+  <header>
+    <h1>튜너</h1>
+    <span class="ref" id="refLabel">A4 = 440 Hz</span>
+  </header>
+
+  <div class="modes" id="modes" role="group" aria-label="악기">
+    <button data-id="guitar">기타</button>
+    <button data-id="trumpet">트럼펫</button>
+  </div>
+
+  <div class="gauge">
+    <svg viewBox="0 0 320 190" aria-hidden="true">
+      <path class="zone" id="zone"/>
+      <g id="ticks"></g>
+      <text class="scale" x="160" y="12">0</text>
+      <text class="scale" id="scaleL">−50</text>
+      <text class="scale" id="scaleR">+50</text>
+      <text class="side flat" x="6" y="132">낮음</text>
+      <text class="side sharp" x="314" y="132" text-anchor="end">높음</text>
+      <line class="needle" id="needle" x1="160" y1="62" x2="160" y2="20"/>
+    </svg>
+    <div class="note" id="note">
+      <span class="letter" id="noteLetter">–</span>
+      <span class="marks"><span class="acc" id="noteAcc"></span><span class="oct" id="noteOct"></span></span>
+    </div>
+  </div>
+
+  <div class="readout"><span id="concertWrap" hidden>실음 <b id="concert">—</b></span><span><b id="hz">—</b> Hz</span><span><b id="cents">—</b> 센트</span></div>
+  <div class="status" id="status">마이크를 켜고 악기 소리를 내 보세요</div>
+
+  <button class="start" id="start">마이크 켜기</button>
+  <div class="mic" id="mic" hidden>
+    <div class="level" title="입력 크기"><i id="level"></i></div>
+    <button id="stop">마이크 끄기</button>
+  </div>
+
+  <div class="strings" id="strings"></div>
+
+  <section class="settings">
+    <div class="row">
+      <span>기준음 A4</span>
+      <div class="stepper">
+        <button id="a4down" aria-label="기준음 내리기">−</button>
+        <output id="a4">440 Hz</output>
+        <button id="a4up" aria-label="기준음 올리기">+</button>
+      </div>
+    </div>
+    <div class="row" id="keyRow">
+      <span>트럼펫 악보</span>
+      <div class="seg" id="tkey">
+        <button data-v="bb">B♭ 기보음</button>
+        <button data-v="c">실음</button>
+      </div>
+    </div>
+    <div class="row">
+      <span>음 이름</span>
+      <div class="seg" id="naming">
+        <button data-v="abc">C D E</button>
+        <button data-v="solfege">도 레 미</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 웹 주소로 열었을 때만 보인다. 앱(APK) 안에서는 숨긴 채로 둔다. -->
+  <footer class="web" id="web" hidden>
+    <a href="tuner-0.1.apk" download>안드로이드 앱으로 받기 (APK)</a>
+    <p>소리는 이 기기 안에서만 분석하고 어디로도 보내지 않아요.</p>
+  </footer>
+</main>
+
+<script id="dsp">
+// 음높이 검출 — DOM 을 쓰지 않는 순수 계산. `node --test test/` 가 이 블록만 떼어 돌린다.
+//
+// McLeod Pitch Method: 정규화 자기상관(NSDF)의 봉우리 가운데, 가장 높은 봉우리의
+// `cutoff` 배 이상인 **첫** 봉우리를 주기로 고른다. 그냥 최댓값을 고르면 배음이 센
+// 악기(기타 저음줄)에서 한 옥타브 아래로 떨어지는 일이 잦다.
+function createPitchDetector(size, sampleRate, opts) {
+  opts = opts || {};
+  const fMin = opts.fMin || 25;      // A0 = 27.5 Hz 아래
+  const fMax = opts.fMax || 4500;    // C8 = 4186 Hz 위
+  const cutoff = opts.cutoff || 0.93;
+
+  const N = size * 2;                // 자기상관이 감기지 않게 두 배로 0 채움
+  const re = new Float64Array(N), im = new Float64Array(N);
+  const x = new Float64Array(size);
+  const nsdf = new Float64Array(size);
+  const cos = new Float64Array(N / 2), sin = new Float64Array(N / 2);
+  for (let i = 0; i < N / 2; i++) {
+    cos[i] = Math.cos(2 * Math.PI * i / N);
+    sin[i] = Math.sin(2 * Math.PI * i / N);
+  }
+  const rev = new Uint32Array(N);
+  for (let i = 0, bits = Math.log2(N); i < N; i++) {
+    let r = 0;
+    for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b);
+    rev[i] = r;
+  }
+  function fft() {
+    for (let i = 0; i < N; i++) {
+      const j = rev[i];
+      if (j > i) {
+        let t = re[i]; re[i] = re[j]; re[j] = t;
+        t = im[i]; im[i] = im[j]; im[j] = t;
+      }
+    }
+    for (let len = 2; len <= N; len <<= 1) {
+      const half = len >> 1, step = N / len;
+      for (let i = 0; i < N; i += len) {
+        for (let k = 0, t = 0; k < half; k++, t += step) {
+          const wr = cos[t], wi = -sin[t], a = i + k, b = a + half;
+          const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - xr; im[b] = im[a] - xi;
+          re[a] += xr; im[a] += xi;
+        }
+      }
+    }
+  }
+
+  const tauMin = Math.max(2, Math.floor(sampleRate / fMax));
+  const tauMax = Math.min((size >> 1) - 2, Math.ceil(sampleRate / fMin));
+  // 4.5kHz 위는 6.5kHz 까지 서서히 지운다. 그 위 배음은 음높이를 정하는 데 필요 없고,
+  // 남겨 두면 봉우리가 표본 간격보다 뾰족해져 높은 음에서 옥타브를 헛짚는다.
+  // (칼같이 자르면 경계 바로 위 배음의 번진 자락만 남아 몇 센트씩 어긋난다)
+  const gain = new Float64Array(N / 2 + 1);
+  for (let i = 1; i <= N / 2; i++) {
+    const f = i * sampleRate / N;
+    gain[i] = f <= 4500 ? 1 : f >= 6500 ? 0 : Math.pow(Math.cos((f - 4500) / 2000 * Math.PI / 2), 2);
+  }
+  const out = { freq: 0, clarity: 0, rms: 0 };
+  const peakTau = new Float64Array(size), peakVal = new Float64Array(size);
+  let height = 0;
+
+  // 봉우리 둘레 세 점에 포물선을 맞춰 표본 사이 위치와 높이를 구한다
+  function refine(t) {
+    const a = nsdf[t - 1], b = nsdf[t], c = nsdf[t + 1];
+    const d = a - 2 * b + c;
+    const shift = d < 0 ? 0.5 * (a - c) / d : 0;
+    height = b - 0.25 * (a - c) * shift;
+    return t + shift;
+  }
+
+  return function detect(buf) {
+    out.freq = 0; out.clarity = 0;
+    let mean = 0;
+    for (let i = 0; i < size; i++) mean += buf[i];
+    mean /= size;
+    let energy = 0;
+    for (let i = 0; i < size; i++) {
+      const v = buf[i] - mean;
+      x[i] = v; re[i] = v; im[i] = 0;
+      energy += v * v;
+    }
+    out.rms = Math.sqrt(energy / size);
+    if (energy < 1e-12) return out;
+    for (let i = size; i < N; i++) { re[i] = 0; im[i] = 0; }
+
+    // 자기상관 r(τ) = IFFT(|FFT(x)|²). 실수 짝함수라 정변환을 한 번 더 해도 같다.
+    fft();
+    let kept = 0;
+    for (let i = 0; i <= N / 2; i++) {
+      const p = gain[i] * (re[i] * re[i] + im[i] * im[i]);
+      re[i] = p; im[i] = 0;
+      if (i > 0 && i < N / 2) { re[N - i] = p; im[N - i] = 0; kept += 2 * p; } else kept += p;
+    }
+    kept /= N;                       // 거른 뒤 남은 에너지 (파르스발)
+    if (kept < 1e-12) return out;
+    fft();
+
+    // NSDF(τ) = 2·r(τ) / m(τ),  m(τ) = Σ x[j]² + x[j+τ]²
+    // m 은 거르기 전 신호로 세고 남은 에너지 비율만큼 줄인다.
+    const scale = kept / energy;
+    let m = 2 * energy;
+    nsdf[0] = 1;
+    for (let t = 1; t <= tauMax + 1; t++) {
+      m -= x[t - 1] * x[t - 1] + x[size - t] * x[size - t];
+      nsdf[t] = m > 0 ? 2 * re[t] / N / (m * scale) : 0;
+    }
+
+    // 0 을 지나 올라온 양의 구간마다 봉우리 하나
+    let t = 1;
+    while (t <= tauMax && nsdf[t] > 0) t++;
+    let top = 0, count = 0;
+    while (t <= tauMax) {
+      while (t <= tauMax && nsdf[t] <= 0) t++;
+      let pk = 0, pv = 0;
+      while (t <= tauMax && nsdf[t] > 0) {
+        if (nsdf[t] > pv) { pv = nsdf[t]; pk = t; }
+        t++;
+      }
+      // 구간이 범위 끝에서 잘렸으면 진짜 봉우리인지(양옆보다 높은지) 확인
+      if (pk >= tauMin && nsdf[pk] >= nsdf[pk - 1] && nsdf[pk] >= nsdf[pk + 1]) {
+        peakTau[count] = refine(pk);
+        peakVal[count++] = height;
+        if (height > top) top = height;
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      if (peakVal[i] < cutoff * top) continue;
+      let tau = peakTau[i];
+      // 주기가 짧으면(높은 음) 표본 몇 개로는 정밀도가 모자란다.
+      // 주기의 k 배 자리 봉우리를 찾아 k 로 나누면 오차도 k 분의 1.
+      for (let k = 2; k * tau < 400 && k * tau < tauMax; k *= 2) {
+        const g = Math.round(k * tau);
+        let p = g;
+        if (nsdf[g - 1] > nsdf[p]) p = g - 1;
+        if (nsdf[g + 1] > nsdf[p]) p = g + 1;
+        if (nsdf[p] < nsdf[p - 1] || nsdf[p] < nsdf[p + 1] || nsdf[p] < 0.5 * peakVal[i]) break;
+        tau = refine(p) / k;
+      }
+      out.clarity = Math.min(1, peakVal[i]);
+      out.freq = sampleRate / tau;
+      break;
+    }
+    return out;
+  };
+}
+
+// 주파수 → 미디 번호(소수). 69 = A4.
+function freqToMidi(freq, a4) { return 69 + 12 * Math.log2(freq / a4); }
+function midiToFreq(midi, a4) { return a4 * Math.pow(2, (midi - 69) / 12); }
+</script>
+
+<script>
+(() => {
+'use strict';
+
+// targets: 소리 나는 음(실음)의 미디 번호.
+// strict: 맞출 음이 정해진 악기 — 가장 가까운 줄을 기준으로 안내한다.
+const MODES = [
+  { id: 'guitar', targets: [40, 45, 50, 55, 59, 64], strict: true,     // E2 A2 D3 G3 B3 E4
+    low: '줄을 조이세요', high: '줄을 푸세요' },
+  { id: 'trumpet', targets: [65, 70], strict: false,                   // 실음 F4 · B♭4 = 기보 G4 · C5
+    low: '튜닝 슬라이드를 넣으세요', high: '튜닝 슬라이드를 빼세요' },
+];
+const LETTERS = {
+  abc:     ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+  solfege: ['도', '레', '미', '파', '솔', '라', '시'],
+};
+// 반음 12개의 적는 법 [음이름 번호, 변화표]. 금관은 E♭·A♭·B♭ 로 읽는다.
+const SPELL = {
+  guitar:  [[0, ''], [0, '♯'], [1, ''], [1, '♯'], [2, ''], [3, ''], [3, '♯'], [4, ''], [4, '♯'], [5, ''], [5, '♯'], [6, '']],
+  trumpet: [[0, ''], [0, '♯'], [1, ''], [2, '♭'], [2, ''], [3, ''], [3, '♯'], [4, ''], [5, '♭'], [5, ''], [6, '♭'], [6, '']],
+};
+
+const IN_TUNE = 5;        // ±센트
+const RMS_GATE = 0.004;   // 이보다 작으면 소리 없음으로 본다 (약 −48 dBFS)
+const CLARITY = 0.8;      // NSDF 봉우리 높이 — 잡음은 0.5 를 넘기 어렵다
+const HOLD_MS = 1500;     // 소리가 끊긴 뒤 마지막 값을 흐리게 남겨 두는 시간
+const SWEEP = 55;         // 게이지 한쪽 각도
+const CX = 160, CY = 172, R = 150;
+
+const $ = (id) => document.getElementById(id);
+const app = $('app');
+
+// ── 설정 ──────────────────────────────────────────────
+const settings = { a4: 440, naming: 'abc', mode: 'guitar', trumpetKey: 'bb' };
+try {
+  const saved = JSON.parse(localStorage.getItem('tuner.v1') || '{}');
+  if (saved.a4 >= 415 && saved.a4 <= 466) settings.a4 = saved.a4;
+  if (LETTERS[saved.naming]) settings.naming = saved.naming;
+  if (MODES.some((m) => m.id === saved.mode)) settings.mode = saved.mode;
+  if (saved.trumpetKey === 'bb' || saved.trumpetKey === 'c') settings.trumpetKey = saved.trumpetKey;
+} catch (e) { /* 저장소를 못 쓰는 환경이면 기본값 */ }
+function save() {
+  try { localStorage.setItem('tuner.v1', JSON.stringify(settings)); } catch (e) {}
+}
+const mode = () => MODES.find((m) => m.id === settings.mode);
+// B♭ 트럼펫은 악보의 도(C)를 불면 실음 시♭(B♭)이 난다 — 기보음 = 실음 + 2반음
+const transpose = () => (settings.mode === 'trumpet' && settings.trumpetKey === 'bb' ? 2 : 0);
+function spell(midi) {
+  const [letter, acc] = SPELL[settings.mode][((midi % 12) + 12) % 12];
+  return { letter: LETTERS[settings.naming][letter], acc, oct: Math.floor(midi / 12) - 1 };
+}
+function noteLabel(midi) {
+  const n = spell(midi);
+  return n.letter + n.acc + n.oct;
+}
+
+// ── 게이지 눈금 ───────────────────────────────────────
+function polar(cents, r) {
+  const a = cents / 50 * SWEEP * Math.PI / 180;
+  return [CX + r * Math.sin(a), CY - r * Math.cos(a)];
+}
+(function buildGauge() {
+  let ticks = '';
+  for (let c = -50; c <= 50; c += 5) {
+    const major = c % 10 === 0;
+    const [x1, y1] = polar(c, R);
+    const [x2, y2] = polar(c, R - (c === 0 ? 20 : major ? 13 : 7));
+    ticks += `<line class="tick${major ? ' major' : ''}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+  }
+  $('ticks').innerHTML = ticks;
+  const [ax, ay] = polar(-IN_TUNE, R - 7), [bx, by] = polar(IN_TUNE, R - 7);
+  $('zone').setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} A${R - 7} ${R - 7} 0 0 1 ${bx.toFixed(1)} ${by.toFixed(1)}`);
+  const [lx, ly] = polar(-50, R + 13), [rx, ry] = polar(50, R + 13);
+  $('scaleL').setAttribute('x', lx.toFixed(1)); $('scaleL').setAttribute('y', (ly + 4).toFixed(1));
+  $('scaleR').setAttribute('x', rx.toFixed(1)); $('scaleR').setAttribute('y', (ry + 4).toFixed(1));
+})();
+
+// ── 소리 ──────────────────────────────────────────────
+let ctx = null, analyser = null, stream = null, source = null;
+let detect = null, buf = null, raf = 0, running = false, wakeLock = null;
+
+function audio() {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+async function start() {
+  const status = $('status');
+  status.classList.remove('error');
+  // 개발용: ?sim=329.63 이면 마이크 대신 그 주파수의 발진기를 듣는다
+  const sim = parseFloat(new URLSearchParams(location.search).get('sim'));
+  try {
+    const c = audio();
+    if (sim > 0) {
+      source = c.createOscillator();
+      source.type = 'sawtooth';
+      source.frequency.value = sim;
+      source.start();
+    } else {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw Object.assign(new Error('insecure'), { name: 'InsecureContext' });
+      }
+      // 통화용 보정(잡음 억제·자동 음량·울림 제거)은 악기 소리를 뭉개므로 끈다
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+      source = c.createMediaStreamSource(stream);
+    }
+    // 창 길이 약 85ms — 베이스 E1(41Hz)도 세 주기 넘게 들어간다
+    let size = 2048;
+    while (size < c.sampleRate * 0.08) size *= 2;
+    analyser = c.createAnalyser();
+    analyser.fftSize = size;
+    source.connect(analyser);
+    buf = new Float32Array(size);
+    detect = createPitchDetector(size, c.sampleRate);
+  } catch (e) {
+    stop();
+    status.classList.add('error');
+    status.textContent =
+      e.name === 'NotAllowedError' || e.name === 'SecurityError' ? '마이크 권한이 막혀 있어요. 허용한 뒤 다시 눌러 주세요' :
+      e.name === 'NotFoundError' ? '마이크를 찾지 못했어요' :
+      e.name === 'InsecureContext' ? '이 주소에서는 마이크를 쓸 수 없어요 (https 또는 localhost 필요)' :
+      '마이크를 열지 못했어요: ' + (e.message || e.name);
+    return;
+  }
+  running = true;
+  $('start').hidden = true;
+  $('mic').hidden = false;
+  lastFrame = performance.now();
+  raf = requestAnimationFrame(frame);
+  requestWakeLock();
+}
+
+function stop() {
+  running = false;
+  cancelAnimationFrame(raf);
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  if (source) { try { source.disconnect(); } catch (e) {} if (source.stop) source.stop(); }
+  stream = source = analyser = null;
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  hist.length = 0; shownNote = null;
+  $('start').hidden = false;
+  $('mic').hidden = true;
+  $('level').style.transform = 'scaleX(0)';
+  render(performance.now(), 'idle', true);
+}
+
+function requestWakeLock() {
+  if (!('wakeLock' in navigator) || !running) return;
+  navigator.wakeLock.request('screen').then((l) => { wakeLock = l; }).catch(() => {});
+}
+// 화면에서 사라지면 마이크를 놓고, 돌아오면 다시 잡는다
+let resumeOnShow = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    resumeOnShow = running;
+    if (running) stop();
+  } else if (resumeOnShow) {
+    resumeOnShow = false;
+    start();
+  }
+});
+
+function playTone(midi) {
+  const c = audio(), t = c.currentTime;
+  const osc = c.createOscillator(), gain = c.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = midiToFreq(midi, settings.a4);
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(0.3, t + 0.02);
+  gain.gain.setTargetAtTime(0, t + 1.2, 0.25);
+  osc.connect(gain).connect(c.destination);
+  osc.start(t);
+  osc.stop(t + 2.6);
+}
+
+// ── 한 프레임 ─────────────────────────────────────────
+const hist = [];            // 최근 검출값(미디 소수) — 중앙값으로 튀는 값을 거른다
+let shownNote = null;       // 지금 화면에 띄운 음(미디 정수)
+let smooth = 0;             // 바늘이 가리키는 센트
+let lastHeard = -1e9, lastFrame = 0;
+
+function median(a) {
+  const s = a.slice().sort((p, q) => p - q);
+  return s[s.length >> 1];
+}
+
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  const dt = Math.min(100, now - lastFrame);
+  lastFrame = now;
+  analyser.getFloatTimeDomainData(buf);
+  const r = detect(buf);
+
+  const db = r.rms > 0 ? 20 * Math.log10(r.rms) : -100;
+  $('level').style.transform = `scaleX(${Math.max(0, Math.min(1, (db + 60) / 50)).toFixed(3)})`;
+
+  const heard = r.freq > 0 && r.rms >= RMS_GATE && r.clarity >= CLARITY;
+  if (heard) {
+    hist.push(freqToMidi(r.freq, settings.a4));
+    if (hist.length > 5) hist.shift();
+    lastHeard = now;
+  } else if (now - lastHeard > 200) {
+    hist.length = 0;
+  }
+
+  let state;
+  if (heard && hist.length >= 2) {
+    const m = median(hist);
+    // 음 경계(±50센트)에서 이름이 왔다 갔다 하지 않게 60센트를 넘어야 바꾼다
+    if (shownNote === null || Math.abs(m - shownNote) > 0.6) {
+      shownNote = Math.round(m);
+      smooth = (m - shownNote) * 100;
+    }
+    smooth += ((m - shownNote) * 100 - smooth) * (1 - Math.exp(-dt / 70));
+    state = 'live';
+  } else if (shownNote !== null && now - lastHeard < HOLD_MS) {
+    state = 'held';
+  } else {
+    shownNote = null;
+    state = 'idle';
+  }
+  render(now, state, false);
+}
+
+// ── 그리기 ────────────────────────────────────────────
+let drawn = { cls: '', note: undefined, textAt: 0 };
+
+function nearestTarget(midi) {
+  const s = mode().targets;
+  let best = 0;
+  for (let i = 1; i < s.length; i++) {
+    if (Math.abs(s[i] - midi) < Math.abs(s[best] - midi)) best = i;
+  }
+  return best;
+}
+
+function statusText(state, tune) {
+  if (!running) return '마이크를 켜고 악기 소리를 내 보세요';
+  if (state === 'idle') return '듣는 중… 한 음을 길게 내 보세요';
+  const md = mode();
+  let prefix = '';
+  if (md.strict) {
+    const i = nearestTarget(shownNote), num = md.targets.length - i, d = md.targets[i] - shownNote;
+    if (d !== 0) return `${num}번 줄 ${noteLabel(md.targets[i])} 까지 ${Math.abs(d)}반음 ${d > 0 ? '조이세요' : '푸세요'}`;
+    prefix = `${num}번 줄 · `;
+  }
+  return prefix + (tune === 'ok' ? '정확해요' : tune === 'flat' ? `낮아요 · ${md.low}` : `높아요 · ${md.high}`);
+}
+
+function render(now, state, force) {
+  const cents = state === 'idle' ? 0 : Math.max(-50, Math.min(50, smooth));
+  $('needle').setAttribute('transform', `rotate(${(cents / 50 * SWEEP).toFixed(2)} ${CX} ${CY})`);
+
+  const md = mode();
+  const near = shownNote === null ? -1 : nearestTarget(shownNote);
+  // 줄 악기에서 다른 음이 나고 있으면 그 음이 정확해도 '맞음'이 아니다
+  const off = near >= 0 && md.strict ? md.targets[near] - shownNote : 0;
+  const tune = state === 'idle' ? '' :
+    off > 0 ? 'flat' : off < 0 ? 'sharp' :
+    Math.abs(smooth) <= IN_TUNE ? 'ok' : smooth < 0 ? 'flat' : 'sharp';
+  const cls = `app is-${state}${tune ? ' is-' + tune : ''}`;
+  const changed = force || cls !== drawn.cls || shownNote !== drawn.note;
+  if (cls !== drawn.cls) app.className = drawn.cls = cls;
+
+  if (force || shownNote !== drawn.note) {
+    drawn.note = shownNote;
+    const n = shownNote === null ? { letter: '–', acc: '', oct: '' } : spell(shownNote + transpose());
+    $('noteLetter').textContent = n.letter;
+    $('noteAcc').textContent = n.acc;
+    $('noteOct').textContent = n.oct;
+    $('note').classList.toggle('wide', settings.naming === 'solfege');
+    $('concert').textContent = shownNote === null ? '—' : noteLabel(shownNote);
+    [...$('strings').children].forEach((el, i) => {
+      el.classList.toggle('on', i === near && md.targets[i] === shownNote);
+      el.classList.toggle('near', i === near && md.strict && md.targets[i] !== shownNote);
+    });
+  }
+
+  // 숫자는 초당 열 번쯤만 바꾼다 — 매 프레임 바꾸면 읽을 수 없다
+  if (changed || now - drawn.textAt > 90) {
+    drawn.textAt = now;
+    if (state === 'idle') {
+      $('hz').textContent = '—';
+      $('cents').textContent = '—';
+    } else {
+      $('hz').textContent = (midiToFreq(shownNote, settings.a4) * Math.pow(2, smooth / 1200)).toFixed(1);
+      const c = Math.round(smooth);
+      $('cents').textContent = (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c);
+    }
+    const status = $('status');
+    if (!status.classList.contains('error') || running) {
+      status.classList.remove('error');
+      status.textContent = statusText(state, tune);
+    }
+  }
+}
+
+// ── 설정 화면 ─────────────────────────────────────────
+function press(group, value, key) {
+  [...$(group).children].forEach((b) => b.setAttribute('aria-pressed', b.dataset[key] === value));
+}
+function renderSettings() {
+  $('refLabel').textContent = `A4 = ${settings.a4} Hz`;
+  $('a4').textContent = `${settings.a4} Hz`;
+  press('modes', settings.mode, 'id');
+  press('naming', settings.naming, 'v');
+  press('tkey', settings.trumpetKey, 'v');
+  $('keyRow').hidden = settings.mode !== 'trumpet';
+  $('concertWrap').hidden = transpose() === 0;
+  const md = mode(), t = md.targets;
+  $('strings').innerHTML = t.map((m, i) => {
+    const label = noteLabel(m + transpose());
+    const sub = md.strict ? `${t.length - i}번` : '기준음';
+    return `<button data-midi="${m}" aria-label="${label} ${sub} 듣기">${label}<small>${sub}</small></button>`;
+  }).join('');
+  render(performance.now(), shownNote === null ? 'idle' : 'held', true);
+}
+
+$('start').addEventListener('click', start);
+$('stop').addEventListener('click', stop);
+function pick(group, apply) {
+  $(group).addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    apply(b.dataset); save(); renderSettings();
+  });
+}
+pick('modes', (d) => { settings.mode = d.id; });
+pick('naming', (d) => { settings.naming = d.v; });
+pick('tkey', (d) => { settings.trumpetKey = d.v; });
+$('strings').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (b) playTone(+b.dataset.midi);
+});
+function stepA4(d) {
+  settings.a4 = Math.max(415, Math.min(466, settings.a4 + d));
+  hist.length = 0;
+  save(); renderSettings();
+}
+$('a4down').addEventListener('click', () => stepA4(-1));
+$('a4up').addEventListener('click', () => stepA4(1));
+
+renderSettings();
+// APK 는 홈페이지에만 놓여 있다 — 앱 안(appassets…)이나 파일로 열었을 때는 링크를 감춘다
+if (location.protocol === 'https:' && location.hostname !== 'appassets.androidplatform.net') $('web').hidden = false;
+if (new URLSearchParams(location.search).has('sim')) start();
+})();
+</script>
+</body>
+</html>

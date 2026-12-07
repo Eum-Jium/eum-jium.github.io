@@ -46,8 +46,8 @@
   h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
   .ref { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
 
-  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--panel); border-radius: 14px; }
-  .modes button { border: 0; background: transparent; border-radius: 10px; padding: 11px; font-size: 16px; font-weight: 600; color: var(--dim); }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--panel); border-radius: 14px; }
+  .modes button { border: 0; background: transparent; border-radius: 10px; padding: 11px 4px; font-size: 16px; white-space: nowrap; font-weight: 600; color: var(--dim); }
   .modes button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 
   /* ── 게이지 ── */
@@ -116,6 +116,15 @@
   .strings button.on { border-color: var(--warn); color: var(--warn); }
   .is-ok .strings button.on { border-color: var(--ok); color: var(--ok); background: rgba(61, 220, 132, 0.1); }
 
+  /* ── 상대조율 ── */
+  .rel { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .rel p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--dim); word-break: keep-all; }
+  .rel p b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rel-btns { display: flex; gap: 8px; }
+  .rel-btns button { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 11px 16px; font-size: 15px; font-weight: 600; }
+  .rel-btns button:disabled { opacity: 0.55; }
+  .rel-btns #relClear { color: var(--dim); font-weight: 500; }
+
   /* ── 설정 ── */
   .settings { margin-top: auto; background: var(--panel); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
@@ -146,6 +155,7 @@
   <div class="modes" id="modes" role="group" aria-label="악기">
     <button data-id="guitar">기타</button>
     <button data-id="trumpet">트럼펫</button>
+    <button data-id="relative">상대조율</button>
   </div>
 
   <div class="gauge">
@@ -176,8 +186,16 @@
 
   <div class="strings" id="strings"></div>
 
+  <div class="rel" id="rel" hidden>
+    <p id="relInfo"></p>
+    <div class="rel-btns">
+      <button id="relCapture">이 소리를 기준으로</button>
+      <button id="relClear" hidden>기준 지우기</button>
+    </div>
+  </div>
+
   <section class="settings">
-    <div class="row">
+    <div class="row" id="a4Row">
       <span>기준음 A4</span>
       <div class="stepper">
         <button id="a4down" aria-label="기준음 내리기">−</button>
@@ -203,7 +221,7 @@
 
   <!-- 웹 주소로 열었을 때만 보인다. 앱(APK) 안에서는 숨긴 채로 둔다. -->
   <footer class="web" id="web" hidden>
-    <a href="tuner-0.1.apk" download>안드로이드 앱으로 받기 (APK)</a>
+    <a href="tuner-0.2.apk" download>안드로이드 앱으로 받기 (APK)</a>
     <p>소리는 이 기기 안에서만 분석하고 어디로도 보내지 않아요.</p>
   </footer>
 </main>
@@ -371,21 +389,26 @@ const MODES = [
     low: '줄을 조이세요', high: '줄을 푸세요' },
   { id: 'trumpet', targets: [65, 70], strict: false,                   // 실음 F4 · B♭4 = 기보 G4 · C5
     low: '튜닝 슬라이드를 넣으세요', high: '튜닝 슬라이드를 빼세요' },
+  // 상대조율 — 정해진 음 없이, 다른 악기에서 잡은 기준(settings.relA4)에 맞춘다
+  { id: 'relative', targets: [], strict: false,
+    low: '음을 올리세요', high: '음을 내리세요' },
 ];
 const LETTERS = {
   abc:     ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
   solfege: ['도', '레', '미', '파', '솔', '라', '시'],
 };
 // 반음 12개의 적는 법 [음이름 번호, 변화표]. 금관은 E♭·A♭·B♭ 로 읽는다.
-const SPELL = {
-  guitar:  [[0, ''], [0, '♯'], [1, ''], [1, '♯'], [2, ''], [3, ''], [3, '♯'], [4, ''], [4, '♯'], [5, ''], [5, '♯'], [6, '']],
-  trumpet: [[0, ''], [0, '♯'], [1, ''], [2, '♭'], [2, ''], [3, ''], [3, '♯'], [4, ''], [5, '♭'], [5, ''], [6, '♭'], [6, '']],
-};
+const SHARPS = [[0, ''], [0, '♯'], [1, ''], [1, '♯'], [2, ''], [3, ''], [3, '♯'], [4, ''], [4, '♯'], [5, ''], [5, '♯'], [6, '']];
+const MIXED  = [[0, ''], [0, '♯'], [1, ''], [2, '♭'], [2, ''], [3, ''], [3, '♯'], [4, ''], [5, '♭'], [5, ''], [6, '♭'], [6, '']];
+const SPELL = { guitar: SHARPS, trumpet: MIXED, relative: MIXED };
 
 const IN_TUNE = 5;        // ±센트
 const RMS_GATE = 0.004;   // 이보다 작으면 소리 없음으로 본다 (약 −48 dBFS)
 const CLARITY = 0.8;      // NSDF 봉우리 높이 — 잡음은 0.5 를 넘기 어렵다
 const HOLD_MS = 1500;     // 소리가 끊긴 뒤 마지막 값을 흐리게 남겨 두는 시간
+const CAPTURE_MS = 1000;      // 기준을 잡을 때 소리를 듣는 시간 — 화면 주사율과 무관하게 1초
+const CAPTURE_MIN = 20;       // 그동안 이만큼은 음으로 잡혀야 믿는다
+const CAPTURE_TIMEOUT = 6000; // 소리가 아예 안 들리면 포기
 const SWEEP = 55;         // 게이지 한쪽 각도
 const CX = 160, CY = 172, R = 150;
 
@@ -393,18 +416,21 @@ const $ = (id) => document.getElementById(id);
 const app = $('app');
 
 // ── 설정 ──────────────────────────────────────────────
-const settings = { a4: 440, naming: 'abc', mode: 'guitar', trumpetKey: 'bb' };
+const settings = { a4: 440, naming: 'abc', mode: 'guitar', trumpetKey: 'bb', relA4: null };
 try {
   const saved = JSON.parse(localStorage.getItem('tuner.v1') || '{}');
   if (saved.a4 >= 415 && saved.a4 <= 466) settings.a4 = saved.a4;
   if (LETTERS[saved.naming]) settings.naming = saved.naming;
   if (MODES.some((m) => m.id === saved.mode)) settings.mode = saved.mode;
   if (saved.trumpetKey === 'bb' || saved.trumpetKey === 'c') settings.trumpetKey = saved.trumpetKey;
+  if (saved.relA4 >= 420 && saved.relA4 <= 460) settings.relA4 = saved.relA4;
 } catch (e) { /* 저장소를 못 쓰는 환경이면 기본값 */ }
 function save() {
   try { localStorage.setItem('tuner.v1', JSON.stringify(settings)); } catch (e) {}
 }
 const mode = () => MODES.find((m) => m.id === settings.mode);
+// 지금 쓰는 A4. 상대조율에서 기준을 잡았으면 그 값, 아니면 설정한 기준음.
+const refA4 = () => (settings.mode === 'relative' && settings.relA4 ? settings.relA4 : settings.a4);
 // B♭ 트럼펫은 악보의 도(C)를 불면 실음 시♭(B♭)이 난다 — 기보음 = 실음 + 2반음
 const transpose = () => (settings.mode === 'trumpet' && settings.trumpetKey === 'bb' ? 2 : 0);
 function spell(midi) {
@@ -503,6 +529,7 @@ function stop() {
   stream = source = analyser = null;
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
   hist.length = 0; shownNote = null;
+  if (capture) { capture = null; renderRel(); }
   $('start').hidden = false;
   $('mic').hidden = true;
   $('level').style.transform = 'scaleX(0)';
@@ -529,7 +556,7 @@ function playTone(midi) {
   const c = audio(), t = c.currentTime;
   const osc = c.createOscillator(), gain = c.createGain();
   osc.type = 'triangle';
-  osc.frequency.value = midiToFreq(midi, settings.a4);
+  osc.frequency.value = midiToFreq(midi, refA4());
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(0.3, t + 0.02);
   gain.gain.setTargetAtTime(0, t + 1.2, 0.25);
@@ -561,11 +588,18 @@ function frame(now) {
 
   const heard = r.freq > 0 && r.rms >= RMS_GATE && r.clarity >= CLARITY;
   if (heard) {
-    hist.push(freqToMidi(r.freq, settings.a4));
+    hist.push(freqToMidi(r.freq, refA4()));
     if (hist.length > 5) hist.shift();
     lastHeard = now;
   } else if (now - lastHeard > 200) {
     hist.length = 0;
+  }
+  if (capture) {
+    if (heard) {
+      if (!capture.vals.length) capture.t1 = now;       // 첫 소리부터 잰다
+      capture.vals.push(freqToMidi(r.freq, 440));
+    }
+    if (capture.vals.length ? now - capture.t1 >= CAPTURE_MS : now - capture.t0 > CAPTURE_TIMEOUT) finishCapture();
   }
 
   let state;
@@ -592,6 +626,7 @@ let drawn = { cls: '', note: undefined, textAt: 0 };
 
 function nearestTarget(midi) {
   const s = mode().targets;
+  if (!s.length) return -1;
   let best = 0;
   for (let i = 1; i < s.length; i++) {
     if (Math.abs(s[i] - midi) < Math.abs(s[best] - midi)) best = i;
@@ -648,7 +683,7 @@ function render(now, state, force) {
       $('hz').textContent = '—';
       $('cents').textContent = '—';
     } else {
-      $('hz').textContent = (midiToFreq(shownNote, settings.a4) * Math.pow(2, smooth / 1200)).toFixed(1);
+      $('hz').textContent = (midiToFreq(shownNote, refA4()) * Math.pow(2, smooth / 1200)).toFixed(1);
       const c = Math.round(smooth);
       $('cents').textContent = (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c);
     }
@@ -660,12 +695,68 @@ function render(now, state, force) {
   }
 }
 
+// ── 상대조율: 다른 악기의 소리를 기준으로 잡는다 ──────
+// 피아노·오르간처럼 못 바꾸는 악기나 합주의 기준 악기가 440 에서 조금 벗어나 있으면
+// 다 같이 그 악기에 맞춰야 한다. 그 악기가 내는 한 음을 잠깐 듣고, 가장 가까운 음에서
+// 벗어난 만큼을 A4 로 옮겨 기준(settings.relA4)으로 삼는다.
+let capture = null;         // 듣는 중이면 { vals: 440 기준 미디값들, t0: 누른 때, t1: 첫 소리 }
+let relMsg = '';            // 실패했을 때 안내
+
+async function beginCapture() {
+  if (!running) await start();
+  if (!running) return;
+  capture = { vals: [], t0: performance.now(), t1: 0 };
+  relMsg = '';
+  renderRel();
+}
+
+function finishCapture() {
+  const vals = capture.vals;
+  capture = null;
+  const m = vals.length ? median(vals) : 0;
+  // 듣는 동안 음이 바뀌었으면 어느 쪽이 기준인지 알 수 없다
+  const steady = vals.filter((v) => Math.abs(v - m) < 0.25).length;
+  if (vals.length < CAPTURE_MIN) {
+    relMsg = '소리를 충분히 듣지 못했어요. 한 음을 길게 내는 동안 다시 눌러 주세요';
+  } else if (steady < vals.length * 0.7) {
+    relMsg = '음이 흔들렸어요. 한 음만 길게 내는 동안 다시 눌러 주세요';
+  } else {
+    settings.relA4 = 440 * Math.pow(2, (m - Math.round(m)) / 12);
+    save();
+    hist.length = 0; shownNote = null;
+  }
+  renderSettings();
+}
+
+function renderRel() {
+  const on = settings.mode === 'relative';
+  $('rel').hidden = !on;
+  if (!on) return;
+  const info = $('relInfo'), btn = $('relCapture');
+  btn.disabled = !!capture;
+  btn.textContent = capture ? '듣는 중…' : settings.relA4 ? '기준 다시 잡기' : '이 소리를 기준으로';
+  $('relClear').hidden = !settings.relA4 || !!capture;
+  if (capture) {
+    info.textContent = '기준 악기 소리를 듣고 있어요. 한 음을 길게 내 주세요';
+  } else if (relMsg) {
+    info.textContent = relMsg;
+  } else if (settings.relA4) {
+    const c = Math.round(1200 * Math.log2(settings.relA4 / 440));
+    const diff = c === 0 ? '표준(440)과 같음' : `표준(440)보다 ${Math.abs(c)}센트 ${c > 0 ? '높음' : '낮음'}`;
+    info.innerHTML = `기준 <b>A4 = ${settings.relA4.toFixed(1)} Hz</b> · ${diff}<br>이제 내 악기 소리를 내면 이 기준에 맞춰 보여줘요`;
+  } else {
+    info.textContent = '피아노처럼 기준이 될 악기가 한 음을 길게 내는 동안 아래 버튼을 눌러 주세요';
+  }
+}
+
 // ── 설정 화면 ─────────────────────────────────────────
 function press(group, value, key) {
   [...$(group).children].forEach((b) => b.setAttribute('aria-pressed', b.dataset[key] === value));
 }
 function renderSettings() {
-  $('refLabel').textContent = `A4 = ${settings.a4} Hz`;
+  const a4 = refA4();
+  $('refLabel').textContent = `A4 = ${Number.isInteger(a4) ? a4 : a4.toFixed(1)} Hz`;
+  $('a4Row').hidden = settings.mode === 'relative';   // 상대조율의 기준은 소리로 잡는다
   $('a4').textContent = `${settings.a4} Hz`;
   press('modes', settings.mode, 'id');
   press('naming', settings.naming, 'v');
@@ -678,6 +769,8 @@ function renderSettings() {
     const sub = md.strict ? `${t.length - i}번` : '기준음';
     return `<button data-midi="${m}" aria-label="${label} ${sub} 듣기">${label}<small>${sub}</small></button>`;
   }).join('');
+  $('strings').hidden = t.length === 0;
+  renderRel();
   render(performance.now(), shownNote === null ? 'idle' : 'held', true);
 }
 
@@ -690,7 +783,17 @@ function pick(group, apply) {
     apply(b.dataset); save(); renderSettings();
   });
 }
-pick('modes', (d) => { settings.mode = d.id; });
+pick('modes', (d) => {
+  settings.mode = d.id;
+  capture = null; relMsg = '';
+  hist.length = 0; shownNote = null;     // 모드마다 기준이 다를 수 있다
+});
+$('relCapture').addEventListener('click', beginCapture);
+$('relClear').addEventListener('click', () => {
+  settings.relA4 = null; relMsg = '';
+  hist.length = 0; shownNote = null;
+  save(); renderSettings();
+});
 pick('naming', (d) => { settings.naming = d.v; });
 pick('tkey', (d) => { settings.trumpetKey = d.v; });
 $('strings').addEventListener('click', (e) => {

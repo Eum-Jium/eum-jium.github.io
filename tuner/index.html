@@ -67,7 +67,6 @@
     transition: color .12s, opacity .2s;
   }
   .note .letter { font-size: clamp(84px, 30vw, 124px); }
-  .note.wide .letter { font-size: clamp(68px, 24vw, 100px); }
   .note .marks { display: flex; flex-direction: column; justify-content: space-between; align-self: stretch; padding: 6% 0 4% 4px; min-width: 28px; }
   .note .acc { font-size: 34px; font-weight: 600; min-height: 34px; }
   .note .oct { font-size: 24px; font-weight: 500; color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -194,8 +193,8 @@
     </div>
   </div>
 
-  <section class="settings">
-    <div class="row" id="a4Row">
+  <section class="settings" id="settings">
+    <div class="row">
       <span>기준음 A4</span>
       <div class="stepper">
         <button id="a4down" aria-label="기준음 내리기">−</button>
@@ -210,18 +209,11 @@
         <button data-v="c">실음</button>
       </div>
     </div>
-    <div class="row">
-      <span>음 이름</span>
-      <div class="seg" id="naming">
-        <button data-v="abc">C D E</button>
-        <button data-v="solfege">도 레 미</button>
-      </div>
-    </div>
   </section>
 
   <!-- 웹 주소로 열었을 때만 보인다. 앱(APK) 안에서는 숨긴 채로 둔다. -->
   <footer class="web" id="web" hidden>
-    <a href="tuner-0.2.apk" download>안드로이드 앱으로 받기 (APK)</a>
+    <a href="tuner-0.3.apk" download>안드로이드 앱으로 받기 (APK)</a>
     <p>소리는 이 기기 안에서만 분석하고 어디로도 보내지 않아요.</p>
   </footer>
 </main>
@@ -393,10 +385,7 @@ const MODES = [
   { id: 'relative', targets: [], strict: false,
     low: '음을 올리세요', high: '음을 내리세요' },
 ];
-const LETTERS = {
-  abc:     ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
-  solfege: ['도', '레', '미', '파', '솔', '라', '시'],
-};
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 // 반음 12개의 적는 법 [음이름 번호, 변화표]. 금관은 E♭·A♭·B♭ 로 읽는다.
 const SHARPS = [[0, ''], [0, '♯'], [1, ''], [1, '♯'], [2, ''], [3, ''], [3, '♯'], [4, ''], [4, '♯'], [5, ''], [5, '♯'], [6, '']];
 const MIXED  = [[0, ''], [0, '♯'], [1, ''], [2, '♭'], [2, ''], [3, ''], [3, '♯'], [4, ''], [5, '♭'], [5, ''], [6, '♭'], [6, '']];
@@ -416,11 +405,10 @@ const $ = (id) => document.getElementById(id);
 const app = $('app');
 
 // ── 설정 ──────────────────────────────────────────────
-const settings = { a4: 440, naming: 'abc', mode: 'guitar', trumpetKey: 'bb', relA4: null };
+const settings = { a4: 440, mode: 'guitar', trumpetKey: 'bb', relA4: null };
 try {
   const saved = JSON.parse(localStorage.getItem('tuner.v1') || '{}');
   if (saved.a4 >= 415 && saved.a4 <= 466) settings.a4 = saved.a4;
-  if (LETTERS[saved.naming]) settings.naming = saved.naming;
   if (MODES.some((m) => m.id === saved.mode)) settings.mode = saved.mode;
   if (saved.trumpetKey === 'bb' || saved.trumpetKey === 'c') settings.trumpetKey = saved.trumpetKey;
   if (saved.relA4 >= 420 && saved.relA4 <= 460) settings.relA4 = saved.relA4;
@@ -435,7 +423,7 @@ const refA4 = () => (settings.mode === 'relative' && settings.relA4 ? settings.r
 const transpose = () => (settings.mode === 'trumpet' && settings.trumpetKey === 'bb' ? 2 : 0);
 function spell(midi) {
   const [letter, acc] = SPELL[settings.mode][((midi % 12) + 12) % 12];
-  return { letter: LETTERS[settings.naming][letter], acc, oct: Math.floor(midi / 12) - 1 };
+  return { letter: LETTERS[letter], acc, oct: Math.floor(midi / 12) - 1 };
 }
 function noteLabel(midi) {
   const n = spell(midi);
@@ -668,7 +656,6 @@ function render(now, state, force) {
     $('noteLetter').textContent = n.letter;
     $('noteAcc').textContent = n.acc;
     $('noteOct').textContent = n.oct;
-    $('note').classList.toggle('wide', settings.naming === 'solfege');
     $('concert').textContent = shownNote === null ? '—' : noteLabel(shownNote);
     [...$('strings').children].forEach((el, i) => {
       el.classList.toggle('on', i === near && md.targets[i] === shownNote);
@@ -756,10 +743,10 @@ function press(group, value, key) {
 function renderSettings() {
   const a4 = refA4();
   $('refLabel').textContent = `A4 = ${Number.isInteger(a4) ? a4 : a4.toFixed(1)} Hz`;
-  $('a4Row').hidden = settings.mode === 'relative';   // 상대조율의 기준은 소리로 잡는다
+  // 상대조율의 기준은 소리로 잡으므로 설정할 게 없다 — 빈 상자를 남기지 않는다
+  $('settings').hidden = settings.mode === 'relative';
   $('a4').textContent = `${settings.a4} Hz`;
   press('modes', settings.mode, 'id');
-  press('naming', settings.naming, 'v');
   press('tkey', settings.trumpetKey, 'v');
   $('keyRow').hidden = settings.mode !== 'trumpet';
   $('concertWrap').hidden = transpose() === 0;
@@ -794,7 +781,6 @@ $('relClear').addEventListener('click', () => {
   hist.length = 0; shownNote = null;
   save(); renderSettings();
 });
-pick('naming', (d) => { settings.naming = d.v; });
 pick('tkey', (d) => { settings.trumpetKey = d.v; });
 $('strings').addEventListener('click', (e) => {
   const b = e.target.closest('button');

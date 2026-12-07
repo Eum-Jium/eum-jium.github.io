@@ -44,6 +44,7 @@
 
   header { display: flex; align-items: center; justify-content: space-between; }
   h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  h1 small { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--dim); font-variant-numeric: tabular-nums; }
   .ref { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
 
   .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--panel); border-radius: 14px; }
@@ -147,7 +148,7 @@
 <body>
 <main class="app is-idle" id="app">
   <header>
-    <h1>튜너</h1>
+    <h1>튜너 <small id="version"></small></h1>
     <span class="ref" id="refLabel">A4 = 440 Hz</span>
   </header>
 
@@ -213,7 +214,7 @@
 
   <!-- 웹 주소로 열었을 때만 보인다. 앱(APK) 안에서는 숨긴 채로 둔다. -->
   <footer class="web" id="web" hidden>
-    <a href="tuner-0.3.apk" download>안드로이드 앱으로 받기 (APK)</a>
+    <a id="apk" download>안드로이드 앱으로 받기 (APK)</a>
     <p>소리는 이 기기 안에서만 분석하고 어디로도 보내지 않아요.</p>
   </footer>
 </main>
@@ -373,6 +374,10 @@ function midiToFreq(midi, a4) { return a4 * Math.pow(2, (midi - 69) / 12); }
 <script>
 (() => {
 'use strict';
+
+// 버전은 여기 한 곳에만 적는다. 화면 표시와 APK 링크가 이 값을 쓰고,
+// 안드로이드 빌드(android/app/build.gradle.kts)도 이 줄을 읽어 versionName 으로 삼는다.
+const VERSION = '0.4';
 
 // targets: 소리 나는 음(실음)의 미디 번호.
 // strict: 맞출 음이 정해진 악기 — 가장 가까운 줄을 기준으로 안내한다.
@@ -794,6 +799,8 @@ function stepA4(d) {
 $('a4down').addEventListener('click', () => stepA4(-1));
 $('a4up').addEventListener('click', () => stepA4(1));
 
+$('version').textContent = VERSION + 'v';
+$('apk').href = `tuner-${VERSION}.apk`;
 renderSettings();
 // APK 는 홈페이지에만 놓여 있다 — 앱 안(appassets…)이나 파일로 열었을 때는 링크를 감춘다
 if (location.protocol === 'https:' && location.hostname !== 'appassets.androidplatform.net') $('web').hidden = false;

@@ -12,6 +12,3 @@
 - `tuner/` — 기타 · 트럼펫 튜너. 주소는 `https://eum-jium.github.io/tuner/`. 열면 바로 돌아가는 웹 버전(`index.html`)과
   안드로이드 설치 파일(`tuner-0.4.apk`, 정식 서명)이 있다. 둘 다 `mystudio/instrument-tuner` 에서 만든 것의 사본이다 —
   여기서 고치지 말고 거기서 고쳐 다시 복사한다.
-- `words/` — 1100 단어장. 주소는 `https://eum-jium.github.io/words/`. 열면 바로 돌아가는 웹 버전(`index.html` + `words.js`)과
-  안드로이드 설치 파일(`words1100-0.4.apk`, 디버그 서명)이 있다. `mystudio/english-study-app` 에서 만든 것의 사본이다 —
-  여기서 고치지 말고 거기서 고쳐 다시 복사한다. 첫 화면 목록에는 걸지 않았고 검색에 안 잡히게(`noindex`) 해 뒀다.

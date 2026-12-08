@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<title>테니스 시즌 캘린더</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.10); --wash: rgba(11,11,11,.05);
+  --hard: #257de0; --clay: #f47230; --grass: #00b894; --unk: #9c9c9c;
+  --good: #0aac23; --good-text: #006c10; --bad-text: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.10); --wash: rgba(255,255,255,.07);
+    --hard: #338ced; --clay: #e76624; --grass: #00a888; --unk: #6b6b6b;
+    --good: #0aac23; --good-text: #53c556; --bad-text: #eb6263;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.10); --wash: rgba(255,255,255,.07);
+  --hard: #338ced; --clay: #e76624; --grass: #00a888; --unk: #6b6b6b;
+  --good: #0aac23; --good-text: #53c556; --bad-text: #eb6263;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, a, .pr { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 28px 16px 48px; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: 16px; margin: 30px 0 8px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+h2 small, .muted { color: var(--ink2); font-weight: 400; font-size: 12.5px; }
+.sub { color: var(--ink2); margin: 4px 0 0; }
+.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.upd { display: flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 12.5px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.chip { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip:hover { background: var(--wash); }
+.chip[aria-pressed="false"] { color: var(--ink2); background: transparent; }
+.chip[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tag { font-size: 12px; color: var(--ink2); border: 1px solid var(--border); border-radius: 6px; padding: 1px 7px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.tag.gs { color: var(--ink); border-color: var(--axis); font-weight: 600; }
+.live { color: var(--good-text); font-weight: 700; white-space: nowrap; }
+.live::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 5px; }
+.win { color: var(--good-text); font-weight: 700; } .loss { color: var(--bad-text); font-weight: 700; }
+.sw { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
+.sw.H { background: var(--hard); } .sw.C { background: var(--clay); } .sw.G { background: var(--grass); } .sw.U { background: var(--unk); }
+.alert { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--wash); font-size: 13px; }
+
+/* 연간 캘린더 */
+.bar-tools { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 18px 0 8px; }
+.fgroup { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.flabel, .legend { color: var(--ink2); font-size: 12.5px; }
+.legend { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.legend span { display: inline-flex; gap: 5px; align-items: center; }
+.selnote { margin-left: auto; font-size: 13px; }
+.selnote b { font-weight: 700; }
+.tl-scroll { overflow-x: auto; }
+.tl { min-width: 1080px; padding: 10px 14px 12px 0; position: relative; }
+.tl-row { display: flex; }
+.tl-lab { width: 92px; white-space: nowrap; flex: none; padding-left: 14px; font-size: 12px; color: var(--ink2); position: sticky; left: 0; background: var(--surface); z-index: 2; display: flex; align-items: center; }
+.tl-track { position: relative; flex: 1; }
+.tl-months .tl-track { height: 22px; }
+.tl-m { position: absolute; top: 0; font-size: 12px; color: var(--ink2); padding-left: 5px; line-height: 22px; }
+.tl-group { border-top: 1px solid var(--grid); }
+.tl-group .tl-track { margin: 5px 0; }
+.gl { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+.now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); z-index: 1; }
+.bar { position: absolute; height: 14px; border-radius: 4px; cursor: pointer; padding: 0; border: 0; box-shadow: 0 0 0 1px var(--surface); transition: opacity .15s; }
+.bar.H { background: var(--hard); } .bar.C { background: var(--clay); } .bar.G { background: var(--grass); } .bar.U { background: var(--unk); }
+.bar.past { opacity: .45; }
+.bar.dim { opacity: .16; }
+.bar.on { box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px var(--ink); z-index: 2; }
+.bar:hover, .bar:focus-visible, .bar.hot, .bar.picked { opacity: 1; filter: brightness(1.12); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); z-index: 3; }
+.bar-l { position: absolute; font-size: 11.5px; color: var(--ink); white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.tip { position: fixed; z-index: 20; pointer-events: none; display: none; max-width: 300px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.tip b { display: block; font-size: 13px; }
+.tip span { color: var(--ink2); display: block; }
+
+/* 고른 대회 */
+.detail { margin-top: 12px; padding: 14px 16px; position: relative; }
+.detail h3 { margin: 0 34px 2px 0; font-size: 17px; }
+.detail h3 small { font-weight: 400; color: var(--ink2); font-size: 13px; margin-left: 6px; }
+.detail .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; color: var(--ink2); font-size: 13px; margin: 6px 0 8px; }
+.detail .meta b { color: var(--ink); }
+.detail .x { position: absolute; top: 10px; right: 10px; font: inherit; font-size: 18px; line-height: 1; width: 28px; height: 28px; border-radius: 50%; border: 0; background: none; color: var(--ink2); cursor: pointer; }
+.detail .x:hover { background: var(--wash); }
+.field { font-size: 13.5px; margin-top: 4px; color: var(--ink2); }
+.field b { color: var(--ink); }
+.field .fl { display: inline-block; font-size: 11.5px; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-right: 6px; }
+.field .conf { color: var(--good-text); font-weight: 600; }
+
+/* 대진표 */
+.dv { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--grid); }
+.dv-h { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.dv-h:empty { display: none; }
+.dv-h b { font-size: 15px; margin-right: 4px; }
+.dv-note { font-size: 13px; color: var(--ink2); margin-bottom: 10px; }
+.dv-note b { color: var(--ink); }
+.bk { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+.bk-col { flex: none; width: 186px; display: flex; flex-direction: column; }
+.bk-h { font-size: 12.5px; font-weight: 700; margin-bottom: 6px; }
+.bk-h small { font-weight: 400; color: var(--ink2); margin-left: 4px; }
+.bk-ms { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
+.bk-ms.list { justify-content: flex-start; }
+.bm { border: 1px solid var(--border); border-radius: 6px; font-size: 12.5px; height: 46px; flex: none; display: flex; flex-direction: column; justify-content: center; padding: 0 7px; background: var(--surface); }
+.bm.ghost { visibility: hidden; }
+.bm.playing { border-color: var(--good); }
+.bp { display: flex; justify-content: space-between; gap: 6px; line-height: 1.55; color: var(--ink2); }
+.bp span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+.bp.w { color: var(--ink); font-weight: 700; }
+.bp.mine span { background: var(--ink); color: var(--surface); border-radius: 3px; padding: 0 4px; }
+.bp sup { font-size: 9px; }
+.grp { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.grp-c { border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; min-width: 210px; font-size: 13px; }
+.grp-c .bp { color: var(--ink); line-height: 1.7; }
+.grp-c .bp em { color: var(--ink2); }
+
+/* 선수 */
+.players { padding: 12px 16px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+.pg-h { font-size: 12.5px; color: var(--ink2); margin: 6px 0 6px; }
+.pg { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px; }
+.pb { font: inherit; font-size: 13.5px; text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; cursor: pointer; display: flex; gap: 7px; align-items: baseline; min-width: 0; }
+.pb:hover { background: var(--wash); }
+.pb i { font-style: normal; color: var(--ink2); font-size: 12px; font-variant-numeric: tabular-nums; width: 15px; text-align: right; flex: none; }
+.pb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); font-weight: 600; }
+.pb[aria-pressed="true"] i { color: inherit; opacity: .7; }
+
+/* 고른 선수의 대회 */
+.pp { margin-top: 12px; overflow: hidden; }
+.pp-h { padding: 14px 16px 10px; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.pp-n { font-size: 19px; font-weight: 700; line-height: 1.3; }
+.pp-n small { font-size: 13px; font-weight: 400; color: var(--ink2); margin-left: 8px; }
+.pp-s { color: var(--ink2); font-size: 13px; margin-top: 2px; }
+.pp-s b { color: var(--ink); font-weight: 600; }
+.pp-now { margin: 0 16px 12px; padding: 9px 12px; border-radius: 8px; background: var(--wash); font-size: 13.5px; }
+.pp-now b { font-weight: 700; }
+.pp-now div + div { margin-top: 3px; }
+.pr { display: grid; grid-template-columns: 158px 1fr 150px 96px 300px; gap: 4px 12px; align-items: center; padding: 9px 16px; border-top: 1px solid var(--grid); cursor: pointer; }
+.pr:hover, .pr.picked { background: var(--wash); }
+.pr.past { opacity: .5; }
+.pr-d { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.pr-d small { font-weight: 400; color: var(--ink2); margin-left: 6px; font-size: 12px; }
+.pr-n { font-weight: 600; min-width: 0; }
+.pr-n small { font-weight: 400; color: var(--ink2); font-size: 13px; margin-left: 6px; }
+.pr.big .pr-n { font-weight: 700; font-size: 15px; }
+.pr-t, .pr-c { font-size: 12.5px; color: var(--ink2); white-space: nowrap; display: flex; gap: 5px; align-items: center; }
+.kinds { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; justify-self: end; }
+.kind { font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.pp-s .kind { font-size: 11.5px; margin-left: 4px; }
+.kind.in { background: var(--ink); color: var(--surface); }
+.kind.exp { border: 1px solid var(--axis); color: var(--ink); }
+.kind.last { border: 1px dashed var(--axis); color: var(--ink2); }
+.empty { padding: 20px 16px; color: var(--ink2); }
+.empty b { color: var(--ink); }
+footer { color: var(--ink2); font-size: 12.5px; margin-top: 26px; line-height: 1.65; }
+footer a { color: inherit; }
+
+/* 좁은 화면에서 고른 선수를 알려 주는 아래 띠 */
+.dock { display: none; }
+.web { margin-top: 14px; }
+.web a { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 760px) {
+  .wrap { padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 40px max(12px, env(safe-area-inset-left)); }
+  body.docked .wrap { padding-bottom: 96px; }
+  h1 { font-size: 20px; }
+  .sub { font-size: 13px; }
+  h2 small { flex-basis: 100%; }
+  .chip { padding: 7px 13px; }
+  .bar-tools { margin: 14px 0 8px; gap: 8px 14px; }
+  .legend .hint { flex-basis: 100%; }
+  /* 캘린더 — 줄 이름을 위로 올려 폭을 다 쓰고, 한 화면에 반년쯤 보이게 */
+  .tl { min-width: 740px; padding: 8px 10px 10px; }
+  .tl-row { display: block; }
+  .tl-lab { display: inline-flex; width: auto; padding: 5px 8px 0 0; left: 10px; font-weight: 600; }
+  .tl-months .tl-lab { display: none; }
+  .tl-group .tl-track { margin: 3px 0 7px; }
+  .bar { height: 20px; border-radius: 5px; }
+  /* 대회 정보 · 대진표 */
+  .detail { padding: 12px 12px; }
+  .dv-h { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .dv-h::-webkit-scrollbar { display: none; }
+  .dv-h > * { flex: none; }
+  .bk { gap: 10px; }
+  .bk-col { width: 154px; }
+  .grp-c { min-width: 0; flex: 1 1 150px; }
+  /* 선수 */
+  .pb { padding: 9px 9px; }
+  .pp-h { padding: 12px 12px 10px; }
+  .pp-n small { display: block; margin: 2px 0 0; }
+  .pp-now { margin: 0 12px 12px; }
+  .pr { padding: 10px 12px; }
+  .dock { position: fixed; z-index: 15; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px;
+    background: var(--ink); color: var(--surface); border-radius: 14px; padding: 9px 9px 9px 14px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.28); }
+  .dock[hidden] { display: none; }
+  .dock-t { flex: 1; min-width: 0; line-height: 1.35; }
+  .dock-t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dock button { font: inherit; font-size: 13px; font-weight: 600; flex: none; border: 1px solid transparent; border-radius: 999px; padding: 7px 12px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dock button.q { background: transparent; color: inherit; border-color: currentColor; opacity: .8; padding: 7px 10px; }
+  .pr { grid-template-columns: 1fr auto; }
+  .pr-d { grid-column: 1; } .kinds { grid-column: 2; grid-row: 1; max-width: 190px; }
+  .pr-n { grid-column: 1 / -1; }
+  .pr-t { grid-column: 1; } .pr-c { grid-column: 2; justify-self: end; }
+  .selnote { margin-left: 0; flex-basis: 100%; }
+  .players { gap: 0 10px; padding: 12px 12px 14px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>2027 테니스 시즌 캘린더</h1>
+      <p class="sub">위에서 대회 흐름을 보고, 아래에서 선수를 누르면 그 선수가 나오는 대회가 표시된다.</p>
+    </div>
+    <div class="upd"><span id="upd">불러오는 중…</span><button class="chip" id="refresh" type="button">새로고침</button></div>
+  </header>
+  <div id="alert"></div>
+
+  <div class="bar-tools">
+    <div class="fgroup" id="f-tour"><span class="flabel">투어</span></div>
+    <div class="legend"><span><i class="sw H"></i>하드</span><span><i class="sw C"></i>클레이</span><span><i class="sw G"></i>잔디</span><span class="hint">막대를 누르면 대회 정보 · 주요 출전 선수 · 대진표</span></div>
+    <div class="selnote" id="selnote"></div>
+  </div>
+  <section class="card tl-scroll" id="tl-scroll"><div class="tl" id="tl"></div></section>
+  <section class="card detail" id="detail" hidden></section>
+
+  <h2>선수 <small>여러 명을 같이 고를 수 있다 · 고른 선수가 나오는 대회가 위 캘린더에 표시되고, 아래에 목록으로 뜬다</small></h2>
+  <section class="card players">
+    <div><div class="pg-h">남자 · ATP 1~20위</div><div class="pg" id="pg-A"></div></div>
+    <div><div class="pg-h">여자 · WTA 1~20위</div><div class="pg" id="pg-W"></div></div>
+  </section>
+  <section class="card pp" id="pp" hidden></section>
+
+  <footer>
+    <b>출전 표시 읽는 법</b> — <b>대진 확정</b>은 실제 대진표에 이름이 올라온 것(보통 대회 2~3일 전에 나온다).
+    <b>출전 예상</b>은 상위 랭커 의무 출전 대회(그랜드슬램 · 1000 시리즈 · 파이널)라서, <b>작년 출전</b>은 작년(2026) 그 대회에 나왔기 때문에 표시한 것이다. 부상 · 일정 변경으로 빗나갈 수 있다.
+    대회의 "주요 출전 선수"도 대진이 나오기 전에는 작년 출전 선수를 현재 랭킹 순으로 보여준다. 대진표는 연도 버튼으로 지난 10년치 결과를 볼 수 있다.<br>
+    대진 · 경기 시각 · 랭킹은 ESPN 공개 데이터를 실시간으로 읽는다(비공식 경로라 예고 없이 막힐 수 있다). 경기 시각은 한국시간이고 앞 경기가 길어지면 늦어진다.
+    "한국 ○시쯤부터"는 현지 오전 11시 시작을 가정한 어림값, 끝나는 날은 대회 형식으로 계산한 값이다.<br>
+    시즌 일정: <a href="https://wtafiles.wtatennis.com/pdf/calendar/WTA_Calendar_2027.pdf">WTA 2027 공식 캘린더</a> ·
+    <a href="https://www.atptour.com/en/news/2027-atp-tour-calendar/">ATP 2027 발표</a> ·
+    <a href="https://www.tennismajors.com/atp/atp-and-wta-2027-calendars-all-the-tournaments-and-dates-of-the-season-868131.html">Tennis Majors 정리본</a>.
+    <!-- 웹 주소로 열었을 때만 보인다. 앱 안에서는 숨긴 채로 둔다. -->
+    <div class="web" id="web" hidden><a id="apk" download>안드로이드 앱으로 받기 (APK)</a> — 앱은 이 페이지를 그대로 불러온다(인터넷 필요).</div>
+  </footer>
+</div>
+<div class="dock" id="dock" hidden></div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+/* ───────── 고정 자료: 2027 시즌 일정 ─────────
+   [시작 MM-DD, 일수, 대회명, 한글명, 도시, 나라, 코트(H/C/G), 실내, 남자 등급, 여자 등급, 시간대, ESPN 대회 번호] */
+const YEAR = 2027;
+const RAW = [
+  ['01-01',10,'United Cup','유나이티드컵','퍼스·시드니','호주','H',0,'TEAM','TEAM','Australia/Sydney',''],
+  ['01-04',7,'Brisbane International','','브리즈번','호주','H',0,'250','500','Australia/Brisbane','970'],
+  ['01-04',7,'Hong Kong Open','','홍콩','홍콩','H',0,'250','','Asia/Hong_Kong','971'],
+  ['01-04',7,'ASB Classic','','오클랜드','뉴질랜드','H',0,'','250','Pacific/Auckland','925'],
+  ['01-11',6,'Adelaide International','','애들레이드','호주','H',0,'250','500','Australia/Adelaide','611'],
+  ['01-11',6,'ASB Classic','','오클랜드','뉴질랜드','H',0,'250','','Pacific/Auckland','925'],
+  ['01-11',6,'Hobart International','','호바트','호주','H',0,'','250','Australia/Hobart','245'],
+  ['01-17',15,'Australian Open','호주오픈','멜버른','호주','H',0,'GS','GS','Australia/Melbourne','154'],
+  ['02-01',7,'Open Occitanie','','몽펠리에','프랑스','H',1,'250','','Europe/Paris','29'],
+  ['02-01',7,'Mubadala Abu Dhabi Open','','아부다비','UAE','H',0,'','500','Asia/Dubai','930'],
+  ['02-01',7,'Transylvania Open','','클루지나포카','루마니아','H',1,'','250','Europe/Bucharest','793'],
+  ['02-01',7,'Ostrava Open','','오스트라바','체코','H',1,'','250','Europe/Prague','1053'],
+  ['02-05',3,'Davis Cup Qualifiers 1R','데이비스컵 예선 1라운드','나라별 홈','','',0,'ETC','','',''],
+  ['02-08',7,'Qatar Ladies Open','카타르 오픈','도하','카타르','H',0,'','1000','Asia/Qatar','256'],
+  ['02-08',7,'Dallas Open','','댈러스','미국','H',1,'500','','America/Chicago','836'],
+  ['02-08',7,'ABN AMRO Open','','로테르담','네덜란드','H',1,'500','','Europe/Amsterdam','4'],
+  ['02-08',7,'Argentina Open','','부에노스아이레스','아르헨티나','C',0,'250','','America/Argentina/Buenos_Aires','299'],
+  ['02-15',7,'Dubai Duty Free Tennis Championships','두바이 챔피언십','두바이','UAE','H',0,'','1000','Asia/Dubai','25'],
+  ['02-15',6,'Qatar Open','','도하','카타르','H',0,'500','','Asia/Qatar','119'],
+  ['02-15',7,'Rio Open','','리우데자네이루','브라질','C',0,'500','','America/Sao_Paulo','375'],
+  ['02-15',7,'Delray Beach Open','','델레이비치','미국','H',0,'250','','America/New_York','296'],
+  ['02-22',6,'Mexican Open','','아카풀코','멕시코','H',0,'500','','America/Mexico_City','711'],
+  ['02-22',6,'Dubai Tennis Championships','','두바이','UAE','H',0,'500','','Asia/Dubai','25'],
+  ['02-22',7,'Mérida Open','','메리다','멕시코','H',0,'','500','America/Merida','911'],
+  ['02-22',7,'Chile Open','','산티아고','칠레','C',0,'250','','America/Santiago','620'],
+  ['02-22',7,'ATX Open','','오스틴','미국','H',0,'','250','America/Chicago','908'],
+  ['03-03',12,'BNP Paribas Open','인디언웰스','인디언웰스','미국','H',0,'1000','1000','America/Los_Angeles','411'],
+  ['03-17',12,'Miami Open','마이애미 오픈','마이애미','미국','H',0,'1000','1000','America/New_York','713'],
+  ['03-29',7,'Credit One Charleston Open','','찰스턴','미국','C',0,'','500','America/New_York','228'],
+  ['03-29',7,'Romanian Open','','부쿠레슈티','루마니아','C',0,'250','','Europe/Bucharest','974'],
+  ['03-29',7,"U.S. Men's Clay Court Championships",'','휴스턴','미국','C',0,'250','','America/Chicago','145'],
+  ['03-29',7,'Grand Prix Hassan II','','마라케시','모로코','C',0,'250','','Africa/Casablanca','28'],
+  ['03-29',7,'Copa Colsanitas','','보고타','콜롬비아','C',0,'','250','America/Bogota','524'],
+  ['04-04',8,'Monte-Carlo Masters','몬테카를로 마스터스','몬테카를로','모나코','C',0,'1000','','Europe/Monaco','42'],
+  ['04-05',7,'Upper Austria Ladies Linz','','린츠','오스트리아','C',1,'','500','Europe/Vienna','199'],
+  ['04-12',7,'Barcelona Open','','바르셀로나','스페인','C',0,'500','','Europe/Madrid','338'],
+  ['04-12',7,'BMW Open','','뮌헨','독일','C',0,'500','','Europe/Berlin','12'],
+  ['04-12',7,'Porsche Tennis Grand Prix','','슈투트가르트','독일','C',1,'','500','Europe/Berlin','254'],
+  ['04-12',7,'Open Capfinances Rouen Métropole','','루앙','프랑스','C',1,'','250','Europe/Paris','900'],
+  ['04-21',12,'Mutua Madrid Open','마드리드 오픈','마드리드','스페인','C',0,'1000','1000','Europe/Madrid','413'],
+  ['04-26',7,'Grand Prix Lalla Meryem','','라바트','모로코','C',0,'','250','Africa/Casablanca','231'],
+  ['05-05',12,"Internazionali BNL d'Italia",'로마 마스터스','로마','이탈리아','C',0,'1000','1000','Europe/Rome','414'],
+  ['05-16',7,'Hamburg Open','','함부르크','독일','C',0,'500','','Europe/Berlin','942'],
+  ['05-16',7,'Geneva Open','','제네바','스위스','C',0,'250','','Europe/Zurich','396'],
+  ['05-17',6,'Internationaux de Strasbourg','','스트라스부르','프랑스','C',0,'','500','Europe/Paris','237'],
+  ['05-23',15,'Roland-Garros','롤랑가로스','파리','프랑스','C',0,'GS','GS','Europe/Paris','172'],
+  ['06-07',7,'HSBC Championships','','런던','영국','G',0,'','500','Europe/London','997'],
+  ['06-07',7,'Libéma Open','','스헤르토헨보스','네덜란드','G',0,'250','250','Europe/Amsterdam','415'],
+  ['06-07',7,'Stuttgart Open','','슈투트가르트','독일','G',0,'250','','Europe/Berlin','49'],
+  ['06-14',7,'Halle Open','','할레','독일','G',0,'500','','Europe/Berlin','27'],
+  ['06-14',7,"Queen's Club Championships",'','런던','영국','G',0,'500','','Europe/London','129'],
+  ['06-14',7,'Berlin Tennis Open','','베를린','독일','G',0,'','500','Europe/Berlin','635'],
+  ['06-14',7,'Lexus Nottingham Open','','노팅엄','영국','G',0,'','250','Europe/London','866'],
+  ['06-20',7,'Mallorca Championships','','마요르카','스페인','G',0,'250','','Europe/Madrid','637'],
+  ['06-21',6,'Bad Homburg Open','','바트홈부르크','독일','G',0,'','500','Europe/Berlin','636'],
+  ['06-21',6,'Eastbourne Open','','이스트본','영국','G',0,'250','250','Europe/London','444'],
+  ['06-28',14,'Wimbledon','윔블던','런던','영국','G',0,'GS','GS','Europe/London','188'],
+  ['07-12',7,'Swedish Open','','보스타드','스웨덴','C',0,'250','','Europe/Stockholm','941'],
+  ['07-12',7,'Swiss Open','','그슈타드','스위스','C',0,'250','','Europe/Zurich','7'],
+  ['07-12',7,'Croatia Open','','우마그','크로아티아','C',0,'250','','Europe/Zagreb','22'],
+  ['07-12',7,'Athens Open','','아테네','그리스','H',0,'','250','Europe/Athens','1069'],
+  ['07-12',7,'MSC Hamburg Ladies Open','','함부르크','독일','C',0,'','250','Europe/Berlin','1002'],
+  ['07-19',7,'Austrian Open','','키츠뷔엘','오스트리아','C',0,'250','','Europe/Vienna','304'],
+  ['07-19',7,'Estoril Open','','에스토릴','포르투갈','C',0,'250','','Europe/Lisbon','400'],
+  ['07-19',7,'UniCredit Iasi Open','','이아시','루마니아','C',0,'','250','Europe/Bucharest','874'],
+  ['07-19',7,'Livesport Prague Open','','프라하','체코','H',0,'','250','Europe/Prague','401'],
+  ['07-26',7,'Mubadala DC Open','','워싱턴','미국','H',0,'500','500','America/New_York','888'],
+  ['07-26',7,'Los Cabos Open','','로스카보스','멕시코','H',0,'250','','America/Mazatlan','424'],
+  ['07-26',7,'The Memphis Classic','','멤피스','미국','H',0,'','250','America/Chicago','1067'],
+  ['08-01',12,'Canadian Open','캐나다 오픈','토론토(남)·몬트리올(여)','캐나다','H',0,'1000','1000','America/Toronto','421'],
+  ['08-12',12,'Cincinnati Open','신시내티 오픈','신시내티','미국','H',0,'1000','1000','America/New_York','718'],
+  ['08-22',7,'Winston-Salem Open','','윈스턴세일럼','미국','H',0,'250','','America/New_York','363'],
+  ['08-23',6,'Abierto GNP Seguros','','몬테레이','멕시코','H',0,'','500','America/Monterrey','341'],
+  ['08-29',15,'US Open','US오픈','뉴욕','미국','H',0,'GS','GS','America/New_York','189'],
+  ['09-13',7,'Guadalajara Open','','과달라하라','멕시코','H',0,'','500','America/Mexico_City','887'],
+  ['09-13',7,'SP Open','','상파울루','브라질','H',0,'','250','America/Sao_Paulo','1005'],
+  ['09-17',3,'Davis Cup Qualifiers 2R','데이비스컵 예선 2라운드','나라별 홈','','',0,'ETC','','',''],
+  ['09-20',7,'Korea Open','코리아오픈','서울','대한민국','H',0,'','250','Asia/Seoul','811'],
+  ['09-20',7,'Singapore Tennis Open','','싱가포르','싱가포르','H',1,'','500','Asia/Singapore','1009'],
+  ['09-22',7,'Chengdu Open','','청두','중국','H',0,'250','','Asia/Shanghai','441'],
+  ['09-22',7,'Hangzhou Open','','항저우','중국','H',0,'250','','Asia/Shanghai','1001'],
+  ['09-24',3,'Laver Cup','레이버컵','로스앤젤레스','미국','H',1,'TEAM','','America/Los_Angeles',''],
+  ['09-27',14,'China Open','차이나 오픈','베이징','중국','H',0,'500','1000','Asia/Shanghai','959'],
+  ['09-29',7,'Japan Open','','도쿄','일본','H',0,'500','','Asia/Tokyo','5'],
+  ['10-06',12,'Shanghai Masters','상하이 마스터스','상하이','중국','H',0,'1000','','Asia/Shanghai','315'],
+  ['10-11',7,'Wuhan Open','우한 오픈','우한','중국','H',0,'','1000','Asia/Shanghai','381'],
+  ['10-18',7,'Almaty Open','','알마티','카자흐스탄','H',1,'250','','Asia/Almaty','708'],
+  ['10-18',7,'Stockholm Open','','스톡홀름','스웨덴','H',1,'250','','Europe/Stockholm','148'],
+  ['10-18',7,'Open Parc Auvergne-Rhône-Alpes','','리옹','프랑스','H',1,'250','','Europe/Paris','110'],
+  ['10-18',7,'Ningbo Open','','닝보','중국','H',0,'','500','Asia/Shanghai','963'],
+  ['10-18',7,'Kinoshita Group Japan Open','','오사카','일본','H',0,'','250','Asia/Tokyo','345'],
+  ['10-25',7,'Swiss Indoors','','바젤','스위스','H',1,'500','','Europe/Zurich','23'],
+  ['10-25',7,'Erste Bank Open','','빈','오스트리아','H',1,'500','','Europe/Vienna','10'],
+  ['10-25',7,'Toray Pan Pacific Open','','도쿄','일본','H',0,'','500','Asia/Tokyo','264'],
+  ['10-25',7,'Guangzhou Open','','광저우','중국','H',0,'','250','Asia/Shanghai','232'],
+  ['11-01',7,'Rolex Paris Masters','파리 마스터스','파리','프랑스','H',1,'1000','','Europe/Paris','13'],
+  ['11-01',7,'Prudential Hong Kong Tennis Open','','홍콩','홍콩','H',0,'','250','Asia/Hong_Kong','380'],
+  ['11-01',7,"Philippine Women's Open",'','마닐라','필리핀','H',0,'','250','Asia/Manila','1089'],
+  ['11-07',7,'European Open','','브뤼셀','벨기에','H',1,'250','','Europe/Brussels','440'],
+  ['11-08',7,'WTA Finals','WTA 파이널스','샬럿','미국','H',1,'','FIN','America/New_York','382'],
+  ['11-14',8,'Nitto ATP Finals','ATP 파이널스','토리노','이탈리아','H',1,'FIN','','Europe/Rome','339'],
+  ['11-22',7,'Davis Cup Final 8','데이비스컵 파이널 8','볼로냐','이탈리아','H',1,'TEAM','','',''],
+  ['12-13',7,'Next Gen ATP Finals','넥스트젠 파이널스','개최지 미정','','H',1,'ETC','','','865'],
+];
+
+/* 작년(2026) 대회별 출전 선수 · 우승자, 랭킹 스냅숏 — tools/build-field.mjs 가 채운다 */
+/*FIELD:BEGIN*/
+const PLAYERS0 = {"296":["Novak Djokovic","A",12,"Serbia"],"464":["Marin Cilic","A",101,"Croatia"],"707":["Zhang Shuai","W",95,"China"],"740":["Karolina Pliskova","W",52,"Czechia"],"1266":["Adrian Mannarino","A",59,"France"],"1287":["Grigor Dimitrov","A",137,"Bulgaria"],"1472":["Sloane Stephens","W",116,"USA"],"1556":["Madison Keys","W",19,"USA"],"1590":["Pablo Carreno Busta","A",76,"Spain"],"1649":["Magda Linette","W",43,"Poland"],"1774":["Sorana Cirstea","W",16,"Romania"],"1797":["Elina Svitolina","W",6,"Ukraine"],"1802":["Yulia Putintseva","W",62,"Kazakhstan"],"1809":["Aliaksandra Sasnovich","W",88,"Belarus"],"1842":["Damir Dzumhur","A",91,"Bosnia and Herzegovina"],"1849":["Hugo Dellien","A",108,"Bolivia"],"1857":["James Duckworth","A",83,"Australia"],"1862":["Marton Fucsovics","A",148,"Hungary"],"1993":["Marcos Giron","A",96,"USA"],"2040":["Donna Vekic","W",39,"Croatia"],"2042":["Barbora Krejcikova","W",48,"Czechia"],"2054":["Katie Boulter","W",49,"Great Britain"],"2113":["Jessica Pegula","W",5,"USA"],"2114":["Taylor Townsend","W",90,"USA"],"2179":["Mayar Sherif","W",75,"Egypt"],"2183":["Belinda Bencic","W",20,"Switzerland"],"2191":["Daria Kasatkina","W",73,"Australia"],"2195":["Jelena Ostapenko","W",25,"Latvia"],"2200":["Harriet Dart","W",86,"Great Britain"],"2221":["Elise Mertens","W",14,"Belgium"],"2248":["Katerina Siniakova","W",46,"Czechia"],"2278":["Marco Trungelliti","A",92,"Argentina"],"2337":["Jan-Lennard Struff","A",39,"Germany"],"2346":["Tatjana Maria","W",65,"Germany"],"2355":["Benjamin Bonzi","A",93,"France"],"2362":["Quentin Halys","A",45,"France"],"2365":["Laslo Djere","A",127,"Serbia"],"2366":["Cameron Norrie","A",52,"Great Britain"],"2367":["Karen Khachanov","A",24,"Russia"],"2375":["Alexander Zverev","A",1,"Germany"],"2383":["Daniil Medvedev","A",5,"Russia"],"2387":["Fiona Ferro","W",96,"France"],"2392":["Marie Bouzkova","W",24,"Czechia"],"2411":["Anhelina Kalinina","W",55,"Ukraine"],"2416":["Kamil Majchrzak","A",81,"Poland"],"2458":["Viktorija Golubic","W",91,"Switzerland"],"2498":["Nikoloz Basilashvili","A",82,"Georgia"],"2588":["Kimberly Birrell","W",47,"Australia"],"2599":["Julia Grabher","W",112,"Austria"],"2615":["Jasmine Paolini","W",35,"Italy"],"2622":["Matteo Berrettini","A",42,"Italy"],"2623":["Pedro Martinez","A",120,"Spain"],"2627":["Andrea Pellegrino","A",145,"Italy"],"2635":["Alex Molcan","A",73,"Slovakia"],"2636":["Roman Safiullin","A",74,"Russia"],"2642":["Andrey Rublev","A",23,"Russia"],"2651":["Alex de Minaur","A",11,"Australia"],"2672":["Magdalena Frech","W",51,"Poland"],"2708":["Frances Tiafoe","A",8,"USA"],"2709":["Jaume Munar","A",70,"Spain"],"2720":["Jan Choinski","A",115,"Great Britain"],"2726":["Hubert Hurkacz","A",30,"Poland"],"2731":["Paula Badosa","W",56,"Spain"],"2734":["Anna Bondar","W",74,"Hungary"],"2737":["Jaqueline Cristian","W",81,"Romania"],"2748":["Elena-Gabriela Ruse","W",67,"Romania"],"2751":["Renata Zarazua","W",113,"Mexico"],"2752":["Katie Swan","W",140,"Great Britain"],"2789":["Naomi Osaka","W",17,"Japan"],"2860":["Denis Shapovalov","A",51,"Canada"],"2862":["Alexei Popyrin","A",128,"Australia"],"2863":["Lloyd Harris","A",105,"South Africa"],"2865":["Alexander Bublik","A",25,"Kazakhstan"],"2869":["Stefanos Tsitsipas","A",36,"Greece"],"2872":["SoonWoo Kwon","A",140,"Korea"],"2874":["Miomir Kecmanovic","A",63,"Serbia"],"2875":["Wu Yibing","A",107,"China"],"2886":["Corentin Moutet","A",110,"France"],"2902":["Anna Blinkova","W",98,"France"],"2946":["Taylor Fritz","A",9,"USA"],"2964":["Tommy Paul","A",13,"USA"],"2970":["Alejandro Tabilo","A",31,"Chile"],"2971":["Anastasia Potapova","W",28,"Austria"],"2974":["Kayla Day","W",125,"USA"],"2977":["Anna Kalinskaya","W",26,"Russia"],"2979":["Bianca Andreescu","W",76,"Canada"],"2980":["Claire Liu","W",66,"USA"],"2984":["Rebeka Masarova","W",134,"Switzerland"],"2989":["Casper Ruud","A",18,"Norway"],"3000":["Panna Udvardy","W",103,"Hungary"],"3018":["Maria Sakkari","W",29,"Greece"],"3034":["Tamara Zidansek","W",150,"Slovenia"],"3038":["Aryna Sabalenka","W",3,"Belarus"],"3039":["Karolina Muchova","W",8,"Czechia"],"3040":["Tamara Korpatsch","W",72,"Germany"],"3052":["Lorenzo Sonego","A",111,"Italy"],"3085":["Ugo Humbert","A",38,"France"],"3093":["Adam Walton","A",99,"Australia"],"3110":["Zsombor Piros","A",98,"Hungary"],"3126":["Elena Rybakina","W",1,"Kazakhstan"],"3142":["Dayana Yastremska","W",100,"Ukraine"],"3155":["Wang Xiyu","W",82,"China"],"3157":["Cristina Bucsa","W",44,"Spain"],"3182":["Ekaterina Alexandrova","W",32,"Russia"],"3203":["Daniel Altmaier","A",72,"Germany"],"3204":["Jurij Rodionov","A",119,"Austria"],"3209":["Felix Auger-Aliassime","A",17,"Canada"],"3212":["Alejandro Davidovich Fokina","A",16,"Spain"],"3221":["Amanda Anisimova","W",23,"USA"],"3223":["Catherine McNally","W",64,"USA"],"3301":["Christopher O'Connell","A",118,"Australia"],"3304":["Sebastian Ofner","A",122,"Austria"],"3310":["Botic Van De Zandschulp","A",40,"Netherlands"],"3319":["Tallon Griekspoor","A",50,"Netherlands"],"3322":["Yannick Hanfmann","A",66,"Germany"],"3332":["Diane Parry","W",34,"France"],"3340":["Sebastian Baez","A",53,"Argentina"],"3345":["Thiago Seyboth Wild","A",87,"Brazil"],"3356":["Zizou Bergs","A",44,"Belgium"],"3368":["Sebastian Korda","A",103,"USA"],"3371":["Nicolas Mejia","A",129,"Colombia"],"3375":["Hugo Gaston","A",112,"France"],"3380":["Ann Li","W",31,"USA"],"3382":["Marta Kostyuk","W",10,"Ukraine"],"3387":["Wang Xinyu","W",38,"China"],"3388":["Simona Waltert","W",142,"Switzerland"],"3398":["Emma Raducanu","W",107,"Great Britain"],"3404":["Camila Osorio","W",68,"Colombia"],"3417":["Maja Chwalinska","W",12,"Poland"],"3449":["Borna Gojo","A",124,"Croatia"],"3471":["Aleksandar Vukic","A",141,"Australia"],"3508":["Clara Burel","W",124,"France"],"3511":["Arthur Rinderknech","A",57,"France"],"3621":["Jenson Brooksby","A",95,"USA"],"3623":["Jannik Sinner","A",2,"Italy"],"3626":["Coco Gauff","W",4,"USA"],"3641":["Leylah Fernandez","W",18,"Canada"],"3666":["Camilo Ugo Carabelli","A",65,"Argentina"],"3694":["Facundo Diaz Acosta","A",69,"Argentina"],"3700":["Francisco Cerundolo","A",20,"Argentina"],"3705":["Joanna Garland","W",138,"Chinese Taipei"],"3716":["Rinky Hijikata","A",64,"Australia"],"3730":["Iga Swiatek","W",9,"Poland"],"3739":["Tomas Martin Etcheverry","A",29,"Argentina"],"3746":["Katie Volynets","W",80,"USA"],"3752":["Jerome Kym","A",147,"Switzerland"],"3754":["Jiri Lehecka","A",14,"Czechia"],"3764":["Lorenzo Musetti","A",27,"Italy"],"3772":["Emilio Nava","A",123,"USA"],"3774":["Brandon Nakashima","A",19,"USA"],"3782":["Carlos Alcaraz","A",3,"Spain"],"3785":["Emma Navarro","W",27,"USA"],"3792":["Clara Tauson","W",57,"Denmark"],"3793":["Matteo Arnaldi","A",37,"Italy"],"3809":["Vit Kopriva","A",68,"Czechia"],"3811":["Tomas Machac","A",58,"Czechia"],"3812":["Dalibor Svrcina","A",113,"Czechia"],"3820":["Francesco Passaro","A",125,"Italy"],"3831":["Elisabetta Cocciaretto","W",71,"Italy"],"3840":["Liudmila Samsonova","W",40,"Russia"],"3849":["Aleksandar Kovacevic","A",84,"USA"],"3889":["Katarzyna Kawa","W",117,"Poland"],"3894":["Nikolas Sanchez Izquierdo","A",133,"Spain"],"3897":["Jesper de Jong","A",106,"Netherlands"],"3908":["Kamilla Rakhimova","W",59,"Uzbekistan"],"3913":["Hailey Baptiste","W",45,"USA"],"3935":["Sho Shimabukuro","A",126,"Japan"],"3953":["Zachary Svajda","A",77,"USA"],"3979":["Pablo Llamas Ruiz","A",146,"Spain"],"4008":["Juan Manuel Cerundolo","A",54,"Argentina"],"4010":["Thiago Agustin Tirante","A",47,"Argentina"],"4011":["Roman Andres Burruchaga","A",79,"Argentina"],"4022":["Valentin Royer","A",121,"France"],"4029":["Tristan Schoolkate","A",130,"Australia"],"4030":["Dane Sweeny","A",117,"Australia"],"4099":["Otto Virtanen","A",97,"Finland"],"4115":["Nuno Borges","A",41,"Portugal"],"4291":["Andrea Lazaro Garcia","W",139,"Spain"],"4453":["Leolia Jeanjean","W",106,"France"],"4666":["Lucia Bronzetti","W",131,"Italy"],"5161":["Alice Tubello","W",144,"France"],"5309":["Alycia Parks","W",58,"USA"],"5528":["McCartney Kessler","W",108,"USA"],"5604":["Zeynep Sonmez","W",61,"Türkiye"],"5613":["Mananchaya Sawangkaew","W",79,"Thailand"],"5705":["Oleksandra Oliynykova","W",78,"Ukraine"],"5734":["Moyuka Uchijima","W",119,"Japan"],"5749":["Julia Riera","W",130,"Argentina"],"5775":["Anastasia Zakharova","W",99,"Russia"],"5848":["Peyton Stearns","W",36,"USA"],"5878":["Veronika Erjavec","W",149,"Slovenia"],"5937":["Elvina Kalieva","W",127,"USA"],"5941":["Daria Snigur","W",42,"Ukraine"],"6048":["Zheng Qinwen","W",22,"China"],"6059":["Jessica Bouzas Maneiro","W",101,"Spain"],"6061":["Elsa Jacquemot","W",132,"France"],"6368":["Janice Tjen","W",60,"Indonesia"],"6413":["Polina Kudermetova","W",87,"Uzbekistan"],"6488":["Darja Vidmanova","W",93,"Czechia"],"6500":["Solana Sierra","W",104,"Argentina"],"6570":["Alina Charaeva","W",84,"Armenia"],"6571":["Oksana Selekhmeteva","W",122,"Spain"],"6708":["Talia Gibson","W",37,"Australia"],"6723":["Robin Montgomery","W",136,"USA"],"6724":["Ashlyn Krueger","W",41,"USA"],"6769":["Darja Semenistaja","W",146,"Latvia"],"6816":["Antonia Ruzic","W",83,"Croatia"],"6953":["Lanlana Tararudee","W",63,"Thailand"],"6970":["Linda Noskova","W",7,"Czechia"],"7209":["Sonay Kartal","W",50,"Great Britain"],"7436":["Dominika Salkova","W",137,"Czechia"],"7509":["Kyrian Jacquet","A",86,"France"],"7602":["Flavio Cobolli","A",7,"Italy"],"7608":["Shintaro Mochizuki","A",131,"Japan"],"7672":["Taylah Preston","W",94,"Australia"],"7759":["Alexandra Eala","W",15,"Philippines"],"7797":["Sinja Kraus","W",92,"Austria"],"7804":["Nikola Bartunkova","W",30,"Czechia"],"7815":["Francesca Jones","W",97,"Great Britain"],"7819":["Sara Bejlek","W",33,"Czechia"],"7833":["Luciano Darderi","A",21,"Italy"],"7849":["Noma Noha Akugue","W",118,"Germany"],"8017":["Diana Shnaider","W",11,"Russia"],"8067":["Lucrezia Stefanini","W",110,"Italy"],"8136":["Titouan Droguet","A",80,"France"],"8325":["Hamad Medjedovic","A",78,"Serbia"],"8404":["Petra Marcinko","W",109,"Croatia"],"8411":["Lisa Pigato","W",115,"Italy"],"8419":["Tereza Valentova","W",85,"Czechia"],"8621":["Arthur Fery","A",34,"Great Britain"],"8690":["Marina Bassols Ribera","W",133,"Spain"],"8710":["Aleksandr Shevchenko","A",102,"Kazakhstan"],"8808":["Hanne Vandewinkel","W",111,"Belgium"],"8814":["Luca Van Assche","A",33,"France"],"8871":["Clement Chidekh","A",114,"France"],"8885":["Giovanni Mpetshi Perricard","A",143,"France"],"9169":["Alina Korneeva","W",77,"Russia"],"9213":["Fabian Marozsan","A",62,"Hungary"],"9250":["Ben Shelton","A",4,"USA"],"9376":["Valentin Vacherot","A",26,"Monaco"],"9442":["Elizara Yaneva","W",129,"Bulgaria"],"9820":["Mirra Andreeva","W",2,"Russia"],"9992":["Mariano Navone","A",49,"Argentina"],"10044":["Francisco Comesana","A",138,"Argentina"],"10052":["Arthur Fils","A",6,"France"],"10064":["Gustavo Heide","A",136,"Brazil"],"10105":["Dino Prizmic","A",88,"Croatia"],"10130":["Martin Damm","A",104,"USA"],"10153":["Mattia Bellucci","A",61,"Italy"],"10219":["Jaime Faria","A",56,"Portugal"],"10239":["Daniel Merida","A",43,"Spain"],"10248":["Henrique Rocha","A",116,"Portugal"],"10318":["Max Alcala Gurri","A",132,"Spain"],"10319":["Jakub Mensik","A",15,"Czechia"],"10386":["Learner Tien","A",22,"USA"],"10427":["Arthur Gea","A",48,"France"],"10501":["Maria Timofeeva","W",70,"Uzbekistan"],"10638":["Terence Atmane","A",75,"France"],"10645":["Toby Samuel","A",89,"Great Britain"],"10676":["Leyre Romero Gormaz","W",102,"Spain"],"10830":["Lilli Tagger","W",53,"Austria"],"10858":["Alexandra Shubladze","W",126,"Russia"],"11083":["Nishesh Basavareddy","A",109,"USA"],"11219":["Victoria Mboko","W",21,"Canada"],"11222":["Raphael Collignon","A",55,"Belgium"],"11226":["Ignacio Buse","A",32,"Peru"],"11382":["Bu Yunchaokete","A",94,"China"],"11383":["Ethan Quinn","A",67,"USA"],"11396":["Adolfo Daniel Vallejo","A",60,"Paraguay"],"11398":["Chak Lam Coleman Wong","A",85,"Hong Kong"],"11400":["Alex Michelsen","A",35,"USA"],"11640":["Martin Landaluce","A",71,"Spain"],"11641":["Darwin Blanch","A",150,"USA"],"11685":["Jacob Fearnley","A",90,"Great Britain"],"11745":["Joao Fonseca","A",46,"Brazil"],"11755":["Vilius Gaubas","A",149,"Lithuania"],"11757":["Alexander Blockx","A",28,"Belgium"],"12284":["Stefanos Sakellaridis","A",134,"Greece"],"12287":["Emerson Jones","W",148,"Australia"],"12657":["Rafael Jodar","A",10,"Spain"],"12846":["Tatiana Prozorova","W",120,"Russia"],"12932":["Michael Zheng","A",100,"USA"],"12957":["Guiomar Maristany Zuleta De Reales","W",135,"Spain"],"13478":["Yuliia Starodubtseva","W",54,"Ukraine"],"13479":["Mary Stoiana","W",128,"USA"],"13871":["Rei Sakamoto","A",139,"Japan"],"14080":["Veronika Podrez","W",121,"Ukraine"],"14146":["Maya Joint","W",89,"Australia"],"14311":["Iva Jovic","W",13,"USA"],"14356":["Matej Dodig","A",144,"Croatia"],"14460":["Kaitlin Quevedo","W",69,"Spain"],"14601":["Federico Cina","A",142,"Italy"],"15069":["Laura Samson","W",114,"Czechia"],"15426":["Shi Han","W",147,"China"],"15473":["Moise Kouame","A",135,"France"],"15755":["Jeline Vandromme","W",143,"Belgium"],"16002":["Teodora Kostovic","W",141,"Serbia"],"16296":["Mia Pohankova","W",123,"Slovakia"],"17105":["Carol Young Suh Lee","W",145,"USA"],"18772":["Kristina Liutova","W",105,"Russia"]};
+const FIELD26 = {"4":{"n":"ABN Amro Open","m":[2383,10052,2651,3209,2367,2865,2726,2869,3085,2337,3310,3356,2362,3319,2366,3511,2709,8325,3897,3301,4022,2862,8885,1862],"mc":"Alex de Minaur","md":"20260211"},"5":{"n":"Kinoshita Group Japan Open Tennis Championships","m":[3782,10052,2708,2946,12657,2964,3754,3212,2989,3774,7833,9376,11757,3739,2970,8814,8621,11400,2869,3793,3085,2622,3356,2860,10219,11396,2709,7509,3935,13871],"mc":"Carlos Alcaraz","md":"20261001"},"7":{"n":"EFG Swiss Open Gstaad","m":[2989,2865,9376,11226,2869,2362,4008,11222,10219,3511,2874,3322,2709,8710,3052,3204,2623,14601,3752],"mc":"Stefanos Tsitsipas","md":"20260715"},"10":{"n":"Erste Bank Open","m":[2375,3782,2383,7602,2708,2651,2964,10319,3774,3700,7833,10386,2642,2367,3764,3739,11226,8814,8621,3793,2622,10239,3319,2366,3811,1266,11640,2498,11685,3204,1287],"mc":"Carlos Alcaraz","md":"20261028"},"12":{"n":"BMW Open by Bitpanda","m":[2375,9250,7602,3700,7833,2865,11757,2970,11400,2869,3310,3356,11745,3319,2860,3511,9213,2874,3322,3809,3203,2635,464,3772],"mc":"Ben Shelton","md":"20260415"},"13":{"n":"Rolex Paris Masters","m":[2375,3782,9250,2383,10052,2708,2946,12657,2651,296,2964,3754,2989,3774,3700,7833,10386,2642,2367,9376,3764,3739,2726,2970,11226,8814,8621,11400,3793,3085,2337,3310,4115,2622,10239,3356,2362,4010,10427,9992,2860,2366,3340,4008,3511,3811,11396,10153,3716,2635,8136,7509,2355,3052,15473],"mc":"Carlos Alcaraz","md":"20261104"},"22":{"n":"Plava Laguna Croatia Open Umag","m":[7602,3212,11757,3739,8814,3793,10239,3666,3809,2635,1590,4011,8136,7509,10105,1842,2278,10248,4022,14356],"mc":"Daniel Merida","md":"20260715"},"23":{"n":"Swiss Indoors Basel","m":[9250,10052,2946,12657,296,3754,2989,9376,2726,2970,11400,3085,2337,3310,4115,3356,2362,9992,2860,4008,3511,3716,3322,3203,3849,8885,3752],"mc":"Valentin Vacherot","md":"20261028"},"25":{"n":"Dubai Duty Free Tennis Championships","m":[2383,3754,10319,3209,2642,2367,2865,2726,2869,3085,2337,3356,2362,3319,2860,3511,9213,1590,2416,3621,4099,8710,4022,2862,8885],"w":[3126,9820,3626,2113,1797,6970,8017,14311,2221,7759,1774,3641,2183,3221,2392,2195,2977,3785,3380,3182,7819,2615,5848,3840,1649,3157,3913,2248,2588,2042,2672,2731,3792,3908,6368,5604,2346,2748,2191,2737,6816,1809,14146,5775,3142,6059,3398,8404,5734],"mc":"Daniil Medvedev","wc":"Jessica Pegula","md":"20260224","wd":"20260217"},"27":{"n":"Terra Wortmann Open","m":[2375,9250,2383,7602,2708,2946,3209,10386,2642,2367,2865,3739,2726,4115,3356,11745,3319,11222,10153,9213,2874,3322,11383,3809,11640,3203,10638,2498,3052,3935,2862],"mc":"Frances Tiafoe","md":"20260617"},"28":{"n":"Grand Prix Hassan II","m":[12657,7833,11226,8814,2622,2362,3319,4008,3811,10153,3666,3322,3809,8325,2416,2278,3897,2886,3375,10248,3471,14601],"mc":"Rafael Jodar","md":"20260401"},"29":{"n":"Open Occitanie","m":[10052,7602,3209,2726,3085,3310,10427,3319,3811,1266,2874,1590,8325,8136,2498,3849,10130,2720,3301,2623,4022,15473,8885],"mc":"Felix Auger-Aliassime","md":"20260204"},"42":{"n":"Rolex Monte-Carlo Masters","m":[2375,3623,3782,2383,7602,2651,3754,3209,2989,3700,7833,2642,2367,2865,9376,3764,11757,3739,2726,2970,2869,3793,3085,4115,2622,3356,11745,3319,2860,2366,3340,4008,3511,3811,1266,9213,2874,11383,3203,10638,1842,464,8710,2886,3772,2862,15473,1287,10044,1862],"mc":"Jannik Sinner","md":"20260407"},"49":{"n":"Boss Open","m":[9250,2708,2946,3754,3212,2865,2337,2362,10153,9213,3716,3322,11640,3203,2636,1857,3849,1993,2886,3935,8885],"mc":"Ben Shelton","md":"20260610"},"110":{"n":"Grand Prix Auvergne-Rhône-Alpes","m":[7602,2946,2964,3774,9376,3764,8814,8621,3793,3085,2622,2366,3340,10219,11640,3203,8325,8136,7509,2355,2886,3052,3449,15473],"mc":"Lorenzo Musetti","md":"20261021"},"119":{"n":"Qatar ExxonMobil Open","m":[3623,3782,2383,10052,3754,10319,2642,2367,2869,3085,3356,2362,3511,3811,9213,1590,2416,3621,3897,2720,4022,2862,7608,8885,1862],"mc":"Carlos Alcaraz","md":"20260217"},"129":{"n":"HSBC Championships","m":[2651,2964,3754,10319,3212,3774,3700,2970,11226,8621,3085,3310,2860,2366,3511,1266,3716,3953,8325,2416,3849,10645,3621,1993,464,10130,2886,8885,1862],"mc":"Francisco Cerundolo","md":"20260616"},"145":{"n":"Fayez Sarofim & Co. U.S. Men's Clay Court Championship","m":[9250,2708,2964,3774,10386,3739,11400,4010,11396,3716,3953,4011,3849,11398,3621,3093,10130,2875,11083,2862],"mc":"Tommy Paul","md":"20260401"},"148":{"n":"Bybit Stockholm Open","m":[2946,2989,3764,3739,2970,11400,3085,3356,2362,4010,2366,4008,3511,3811,1266,11396,2874,3322,2709,1857,10645,8710,3052,3449],"mc":"Taylor Fritz","md":"20261110"},"154":{"n":"Australian Open","m":[2375,3623,3782,9250,2383,7602,2708,2946,12657,2651,296,2964,3754,10319,3212,3209,2989,3774,3700,7833,10386,2642,2367,2865,9376,3764,11757,3739,2726,2970,8621,11400,2869,3793,3085,2337,3310,4115,3356,2362,11745,4010,10427,9992,3319,2860,2366,3340,4008,11222,10219,3511,3811,1266,10153,9213,2874,3716,3666,3322,11383,3809,2709,3203,10638,1590,3953,8325,2416,1857,3849,7509,10105,11685,1842,2355,11382,3621,1993,3093,12932,464,8710,3368,10130,3897,2875,11083,2886,3052,3375,3812,4030,3301,2623,4022,3772,2365,2862,4029,7608,1287,10044,13871,3471,8885,1862],"w":[3126,9820,3038,3626,2113,1797,6970,3039,3730,3382,8017,14311,2221,7759,1774,2789,3641,1556,2183,11219,3221,2392,2195,2977,3785,2971,3018,7804,3380,3182,7819,2615,5848,6708,3387,2040,3840,6724,1649,3157,3913,2248,2588,2042,2054,7209,2672,740,13478,2411,2731,3792,5309,3908,6368,5604,1802,6953,3223,2346,2748,3404,3831,2191,2734,5705,5613,3746,2737,6816,8419,6413,1809,14146,2114,2458,7672,707,7815,2902,5775,3142,6059,3000,6500,4453,3398,5528,8404,2599,2751,1472,5734,6571,6061,12957,3388,6769,12287,5878],"mc":"Carlos Alcaraz","wc":"Elena Rybakina","md":"20260120","wd":"20260120"},"172":{"n":"Roland Garros","m":[2375,3623,9250,2383,7602,2708,2946,12657,2651,296,2964,3754,10319,3212,3209,2989,3774,3700,7833,10386,2642,2367,2865,9376,11757,3739,2726,2970,11226,8814,11400,2869,3793,3085,2337,3310,4115,2622,10239,3356,2362,11745,4010,10427,9992,3319,2860,2366,3340,4008,11222,10219,3511,3811,1266,11396,10153,9213,2874,3716,3666,3322,11383,3809,3694,2709,11640,3203,2636,10638,1590,3953,8325,4011,8136,2416,1857,3849,11398,7509,10105,10645,11685,1842,2278,2355,3621,1993,3093,12932,464,8710,3897,2875,1849,11083,2886,3052,3375,3204,4022,3304,3772,2862,15473,10044,3471,14601,8885,2627,3979,1862,11755],"w":[3126,9820,3038,3626,2113,1797,6970,3039,3730,3382,8017,3417,14311,2221,7759,1774,2789,3641,1556,2183,11219,6048,3221,2392,2195,2977,3785,2971,3018,7804,3380,3182,7819,3332,2615,5848,6708,3387,2040,3840,6724,5941,1649,3157,3913,2248,2588,2042,2054,2672,10830,13478,2411,3792,5309,3908,6368,5604,1802,3223,2346,2980,2748,3404,14460,3831,3040,2191,2734,2179,9169,5705,3746,2737,3155,6816,8419,14146,2114,2458,7797,707,2387,7815,2902,5775,3142,6059,3000,6500,4453,3398,5528,8404,8808,2599,2751,1472,5734,6571,3508,4666,6061,8690,3388,5161,12287,5878],"mc":"Alexander Zverev","wc":"Mirra Andreeva","md":"20260526","wd":"20260526"},"188":{"n":"Wimbledon","m":[2375,3623,9250,2383,10052,7602,2708,2946,12657,2651,296,2964,3754,10319,3212,3209,2989,3774,3700,7833,10386,2642,2367,2865,11757,3739,2726,2970,11226,8814,8621,11400,2869,3793,3085,2337,3310,4115,2622,10239,3356,2362,11745,4010,9992,3319,2860,2366,3340,4008,11222,10219,3511,1266,11396,9213,2874,3716,3666,3322,11383,3809,2709,11640,3203,2635,2636,10638,1590,3953,8325,4011,8136,2416,1857,3849,7509,10105,10645,11685,1842,2278,2355,3621,1993,4099,3093,12932,464,8710,10130,3897,2875,2886,3052,3375,3812,2720,4030,4022,3304,3772,3935,2862,3371,7608,1287,2872,3471,8885,3979,1862,11755],"w":[3126,9820,3038,3626,2113,1797,6970,3039,3730,3382,8017,3417,14311,2221,7759,1774,2789,3641,1556,2183,6048,3221,2392,2195,2977,3785,2971,3018,7804,3380,3182,7819,3332,2615,5848,6708,3387,2040,3840,6724,5941,1649,2248,2588,2042,2054,2672,740,10830,13478,2411,2731,3792,5309,3908,6368,5604,1802,6953,3223,2346,2980,2748,3404,10501,3831,3040,2191,2734,2979,9169,5705,5613,2737,6816,8419,2200,6413,14146,2114,2458,7797,6488,707,7815,2902,5775,3142,6059,3000,6500,4453,5528,8404,8808,2751,6571,2974,6061,6723,2752,16002,3388,6769,5878],"mc":"Jannik Sinner","wc":"Linda Noskova","md":"20260701","wd":"20260630"},"189":{"n":"US Open","m":[2375,3782,9250,2383,10052,7602,2708,2946,12657,2651,296,2964,3754,10319,3209,3774,3700,7833,10386,2642,2367,2865,9376,3764,11757,3739,2726,2970,11226,8814,8621,11400,2869,3793,2337,3310,4115,2622,10239,3356,2362,4010,10427,9992,3319,2860,2366,3340,4008,11222,10219,3511,3811,1266,11396,10153,9213,2874,3716,3666,3322,3809,3694,2709,11640,3203,2635,2636,10638,1590,3953,8325,4011,2416,1857,3849,11398,10105,10645,11685,1842,2278,2355,11382,3621,1993,4099,3110,3093,12932,8710,10130,2863,3897,2875,11083,2886,3052,3375,3812,2720,4030,3204,4022,3820,3935,2862,4029,7608,1287,10044,13871,3471,14601,8885,1862,11641],"w":[3126,9820,3038,3626,2113,1797,6970,3039,3730,3382,8017,3417,14311,2221,7759,1774,2789,3641,1556,2183,6048,3221,2392,2195,2977,3785,2971,3018,7804,3380,3182,7819,3332,2615,5848,6708,3387,2040,3840,6724,5941,1649,3157,2248,2588,2042,2054,2672,740,10830,13478,2411,2731,3792,5309,3908,6368,5604,1802,6953,3223,2346,2748,3404,14460,10501,3831,3040,2191,2734,2179,9169,5705,5613,3746,3155,6816,2200,14146,2114,2458,7797,6488,7672,707,7815,2902,5775,3142,6059,3000,6500,18772,4453,5528,8404,8067,8808,2599,2751,1472,6571,5937,13479,6061,6723,3388,17105,6769,5878,3034],"mc":"Alexander Zverev","wc":"Elena Rybakina","md":"20260902","wd":"20260902"},"199":{"n":"Upper Austria Ladies Linz","w":[9820,7759,1774,2195,2971,3380,3182,2040,3840,2054,740,10830,2411,2731,5309,2346,2748,3040,3746,2737,1809,7797,707,3142,3000,2599,1472],"wc":"Mirra Andreeva","wd":"20260408"},"227":{"n":"Lexus Birmingham Open","w":[7759,7804,6708,6724,6368,2346,5613,6570,2200,7672,8808,2974,5937,13479,2984,3705,2752,12287],"wc":"Alexandra Eala","wd":"20260604"},"228":{"n":"Credit One Charleston Open","w":[2113,8017,14311,3641,1556,2183,2977,3018,7819,5848,2040,6724,3913,2672,13478,2731,5309,6368,1802,3223,3831,2734,2179,2979,5705,3746,6413,6488,707,5775,3142,6500,5528,2751,1472,2974,5937,13479],"wc":"Jessica Pegula","wd":"20260401"},"231":{"n":"Grand Prix Son Altesse Royale  La Princesse Lalla Meryem","w":[13478,2411,5309,6368,2346,3404,2734,2387,7815,6059,3000,8404,8808,2599,5734,3388],"wc":"Petra Marcinko","wd":"20260519"},"232":{"n":"Guangzhou Open","w":[5941,1649,2248,10830,2731,6368,5604,6953,2980,14460,10501,2734,5613,3746,6816,2200,6413,7797,5775,3142,3000,12846,16002,3388,17105,15426],"wc":"Harriet Dart","wd":"20261028"},"237":{"n":"Internationaux de Strasbourg presented by Mammotion","w":[14311,7759,3641,11219,2392,3785,3018,3380,3182,7819,3332,5848,6708,3387,3840,3157,2248,2672,3792,2191,5705,2737,14146,707,4453,3398,5528],"wc":"Emma Navarro","wd":"20260519"},"245":{"n":"Hobart International","w":[14311,3380,5848,6708,3387,1649,3913,2042,2672,6368,3223,2346,3404,3831,2734,3746,6816,7672,6059,6500,3398,5528,2751,6571,6061],"wc":"Elisabetta Cocciaretto","wd":"20260114"},"254":{"n":"Porsche Tennis Grand Prix","w":[3126,9820,3626,1797,6970,3039,3730,8017,2221,7759,3641,2195,3182,2615,3840,2731,5309,5604,3040,6816,1809,707,7849],"wc":"Elena Rybakina","wd":"20260415"},"256":{"n":"Qatar Ladies Open","w":[3126,9820,3626,1797,6970,3039,3730,8017,2221,7759,3641,11219,6048,3221,2392,2195,2977,3785,3018,3380,3182,2615,5848,3387,3840,1649,3157,2248,7209,2672,740,3792,5309,6368,5604,2346,3404,3831,2191,2737,8419,14146,5775,3142,6059,6500,3398,5734,6061],"wc":"Karolina Muchova","wd":"20260210"},"264":{"n":"Toray Pan Pacific Open Tennis","w":[3126,8017,2221,7759,1774,2789,3641,3018,7804,3380,3182,3332,2615,6708,3387,3157,2588,5309,3908,1802,2191,8419,1809,14146,5734,16296],"wc":"Diana Shnaider","wd":"20261028"},"296":{"n":"Delray Beach Open","m":[7602,2708,2946,12657,2964,2989,3774,10386,9376,11400,4115,10153,2874,3716,11383,10638,3953,3849,11398,1993,3093,464,3368,2886,3935],"mc":"Sebastian Korda","md":"20260218"},"299":{"n":"IEB+ Argentina Open","m":[3700,7833,3739,2970,11226,2622,11745,9992,3340,4008,3666,3809,3694,3203,4011,3345,1842,1849,2623,3772,3820,2365,10044,2627],"mc":"Francisco Cerundolo","md":"20260211"},"304":{"n":"Generali Open","m":[2865,9376,3739,11226,2337,2362,9992,3340,4008,11222,3511,11396,2874,3322,3809,3694,3203,2635,2278,8710,3204,3304,2365,14601],"mc":"Quentin Halys","md":"20260722"},"306":{"n":"Nordea Open","m":[7833,2642,2970,3310,4115,4010,9992,3340,11396,3694,3203,2498,3897,3375,3812,2720,3304,15473,1287,2627,11755],"w":[2731,1802,2980,14460,3040,5705,7797,10676,3889,7849,5734,8690,3388,6769],"mc":"Andrey Rublev","wc":"Paula Badosa","md":"20260715","wd":"20260707"},"315":{"n":"Rolex Shanghai Masters","m":[2375,3782,9250,2383,10052,7602,2708,2946,12657,2651,296,2964,3754,10319,3212,3209,2989,3774,3700,7833,10386,2642,2367,2865,9376,3764,11757,3739,2726,2970,11226,8814,8621,11400,2869,3793,3085,2337,3310,4115,2622,10239,3356,2362,4010,10427,9992,3319,2366,3340,4008,10219,3811,1266,11396,10153,9213,2874,3716,3666,3322,3809,3694,2709,11640,3203,2635,2636,1590,3953,8325,2416,2498,1857,3849,11398,2278,11382,3621,1993,12932,464,2875,3812,4022,3935,3371,13871,14601],"mc":"Alejandro Davidovich Fokina","md":"20261009"},"338":{"n":"Barcelona Open Banc Sabadell","m":[3782,10052,12657,2651,3774,2642,2367,3764,3739,11226,4115,9992,2366,3340,4008,3811,1266,3666,11383,2709,11640,10638,8325,2278,4099,2886,3052,2623,3304],"mc":"Arthur Fils","md":"20260414"},"339":{"n":"Nitto ATP Finals","m":[2375,3782,9250,2383,10052,7602,2708,12657],"mc":"Carlos Alcaraz","md":"20261118"},"341":{"n":"Abierto GNP Seguros","w":[3417,2221,7804,3380,3182,3332,2040,3157,2588,10830,13478,3792,5309,6368,3404,10501,2734,2179,5705,6816,14146,6488,707,3142,3000,8404,2751],"wc":"Diane Parry","wd":"20260826"},"345":{"n":"Kinoshita Group Japan Open","w":[3380,5848,6708,3840,6724,1649,2248,2054,10830,2731,6368,5604,6953,3223,2980,14460,5705,6816,8419,2200,14146,2458,7797,707,5734,2974,13479,12287],"wc":"Katerina Siniakova","wd":"20261020"},"363":{"n":"Winston-Salem Open","m":[2383,7833,11226,8814,8621,2869,3310,2362,9992,3340,4008,11222,3811,1266,11396,10153,9213,2874,3716,11640,3203,2636,1590,2416,1857,3849,2355,3621,1993,3093,10130,3897,2875,3052,2720,3935,10044,8885,11641],"mc":"Ignacio Buse","md":"20260825"},"375":{"n":"Rio Open presented by Claro","m":[3700,7833,3739,2970,11226,2622,11745,4010,9992,3340,4008,10219,3666,3322,3809,3203,4011,10105,1842,2623,3772,3820,10064,10044,11755],"mc":"Tomas Martin Etcheverry","md":"20260218"},"380":{"n":"Prudential Hong Kong Tennis Open","w":[7759,1774,3018,6708,3387,3840,2054,2731,5604,2980,10501,5705,3746,6816,6570,8419,1809,14146,2458,3142,12846,10858,13479,17105,12287],"wc":"Claire Liu","wd":"20261104"},"381":{"n":"Wuhan Open","w":[3038,2113,1797,3039,3730,3382,8017,3417,14311,2221,7759,1774,3641,2183,2392,2195,3018,7804,3380,3182,7819,3332,2615,3387,2040,3840,6724,5941,3157,2248,2588,2054,7209,2672,10830,13478,2411,3792,6368,5604,1802,6953,3223,3404,2191,2734,2179,5613,3746,3155,707,3142,16296,15426],"wc":"Maja Chwalinska","wd":"20261014"},"382":{"n":"FAGE WTA Finals Indian Wells","w":[9820,3038,3626,2113,1797,6970,3039,3382,8017],"wc":"Mirra Andreeva","wd":"20261111"},"396":{"n":"Gonet Geneva Open","m":[2946,2989,10386,2865,11400,2869,4010,9992,2366,3340,11222,3511,1266,2709,1857,2278,3621,11083,3052,4022,2365,2862,10044,8885],"mc":"Learner Tien","md":"20260520"},"400":{"n":"Millennium Estoril Open","m":[7833,2642,11757,2970,8814,3310,4115,10239,10219,3666,1590,4011,8136,2498,7509,1842,3897,3375,10248,2623,11755],"mc":"Luca Van Assche","md":"20260722"},"401":{"n":"Livesport Prague Open","w":[2392,7804,7819,3332,5941,2042,10830,5309,6953,10501,6816,8419,1809,14146,2902,6059,15069,14080,7436,17105],"wc":"Lilli Tagger","wd":"20260721"},"411":{"n":"BNP Paribas Open","m":[2375,3623,3782,9250,2383,10052,7602,2708,2946,12657,2651,296,2964,3754,10319,3212,3209,2989,3774,3700,7833,10386,2642,2367,2865,9376,3764,3739,2726,2970,11400,2869,3793,3085,2337,3310,4115,2622,10239,3356,2362,11745,9992,2860,2366,3340,4008,11222,3511,1266,10153,9213,2874,3716,3666,11383,3809,3203,10638,3953,2416,1857,3849,10105,11685,1842,2355,3621,1993,3093,12932,464,8710,3368,10130,2886,3812,3301,4022,3772,3935,2862,4029,1287,10044,8885,1862],"w":[3126,9820,3038,3626,2113,1797,6970,3039,3730,3382,8017,14311,2221,7759,1774,2789,3641,1556,2183,11219,6048,3221,2392,2195,2977,3785,2971,3018,3380,3182,3332,2615,5848,6708,3387,2040,3840,6724,1649,3157,3913,2248,2588,7209,2672,10830,2731,3792,5309,3908,6368,5604,1802,6953,3223,2346,2748,3404,2734,2979,3746,2737,6816,8419,14146,2114,6488,707,7815,2902,5775,3142,6059,6500,3398,5528,8404,1472,6571,2974,6061],"mc":"Jannik Sinner","wc":"Aryna Sabalenka","md":"20260307","wd":"20260307"},"413":{"n":"Mutua Madrid Open","m":[2375,3623,9250,2383,10052,7602,12657,2651,2964,3754,10319,3212,3209,2989,3774,3700,7833,10386,2642,2367,2865,9376,3764,11757,3739,2726,2970,11226,11400,2869,3085,2337,4115,2622,10239,3356,11745,4010,9992,3319,2860,2366,3340,4008,10219,3511,3811,1266,11396,10153,9213,2874,3666,3322,11383,3809,2709,11640,3203,10638,1590,8136,2498,10105,1842,2278,2355,3621,1993,3093,464,8710,10130,3897,2886,3052,4022,3304,3772,2862,1287,10044,14601,1862,11755],"w":[3126,9820,3038,3626,2113,1797,6970,3730,3382,8017,14311,2221,7759,1774,2789,3641,2183,11219,6048,2392,2195,2977,2971,3018,3380,2615,5848,6708,3387,3840,6724,5941,1649,3157,3913,2248,2588,2054,2672,740,13478,2411,2731,5309,3908,6368,5604,1802,3223,2346,2748,3404,14460,3831,2191,2734,5705,3746,2737,6816,6570,8419,2114,2458,7797,707,2902,5775,3142,6059,3000,6500,4453,8404,2599,15069,5734,6571,5937,6061,6723,3388],"mc":"Jannik Sinner","wc":"Marta Kostyuk","md":"20260424","wd":"20260423"},"414":{"n":"Internazionali BNL d'Italia","m":[2375,3623,9250,2383,10052,7602,2708,12657,2651,296,2964,3754,10319,3212,3209,2989,3774,3700,7833,10386,2642,2367,2865,3764,11757,3739,2726,2970,11226,11400,2869,3793,3085,2337,3310,4115,2622,10239,3356,11745,4010,9992,3319,2860,2366,3340,4008,3811,1266,10153,9213,2874,3666,3322,11383,3809,2709,11640,3203,10638,1590,3953,8325,4011,2498,3849,10105,11685,1842,2278,3621,1993,464,8710,3897,2886,3052,3812,4022,3304,2862,10044,3471,14601,8885,2627,3979,1862],"w":[3126,9820,3038,3626,2113,1797,6970,3039,3730,8017,14311,2221,7759,1774,2789,3641,1556,2183,6048,2392,2195,2977,3785,2971,3018,7804,3380,3182,7819,2615,5848,6708,3387,3840,1649,3157,3913,2248,2042,2054,2672,740,10830,13478,2411,3792,3908,6368,5604,1802,3223,2346,2748,3831,3040,2191,2734,2979,9169,5705,2737,6816,8419,14146,2114,2458,7797,707,5775,3142,6059,3000,6500,4453,5528,8404,8067,8411,6571,4666,6061,2984,3388],"mc":"Jannik Sinner","wc":"Elina Svitolina","md":"20260508","wd":"20260507"},"415":{"n":"Libéma Open","m":[2383,2651,3209,2726,3085,3310,4115,3356,3319,2860,3511,1266,2709,10638,2416,2355,3621,4099,464,10130,2875,1862],"w":[2221,3785,2971,7804,3182,7819,5941,1649,2588,2042,2731,3792,6368,5604,3223,2748,3040,2191,2979,3746,3142,6059,3000,6500,8808,2751,16296,6723],"mc":"Kamil Majchrzak","wc":"Robin Montgomery","md":"20260611","wd":"20260610"},"421":{"n":"Omnium Banque Nationale présenté par Rogers","m":[2375,9250,2383,10052,7602,2708,2946,12657,2651,2964,3754,10319,2989,3774,3700,7833,10386,2642,2367,9376,3764,11757,3739,2726,2970,11226,8814,11400,2869,3793,3085,2337,3310,4115,2622,10239,3356,11745,4010,9992,3319,2860,2366,3340,4008,11222,10219,3511,1266,11396,10153,9213,2874,3716,3666,3322,3809,2709,11640,3203,10638,1590,3953,8325,4011,8136,2416,1857,3849,7509,11685,2355,3621,1993,3093,12932,464,10130,2886,3052,3301,4022,3935,2862,3371,7608,3471,8885,1862],"w":[3126,9820,3038,3626,2113,1797,6970,3730,3382,8017,3417,14311,2221,7759,1774,2789,3641,1556,2183,3221,2392,2195,2977,3785,2971,3018,7804,3380,3182,7819,3332,5848,6708,3387,2040,3840,1649,3157,2248,2588,2042,2054,2672,740,13478,2411,3792,5309,3908,6368,5604,1802,6953,3223,2346,2748,3404,3831,3040,2191,2734,2979,9169,5705,3155,6816,8419,6413,14146,2114,2458,707,2902,6059,3000,6500,4453,5528,8067,2751,1472,5734,2974,12287],"mc":"Ben Shelton","wc":"Iga Swiatek","md":"20260805","wd":"20260805"},"423":{"n":"Jiangxi Open","w":[6953,5613,7672,15426],"wc":"En-Shuo Liang","wd":"20260505"},"424":{"n":"Mifel Tennis Open by Telcel Oppo","m":[3754,3700,7833,2367,10427,2860,2366,3716,11640,1857,3849,11398,3621,3093,12932,2886,3812,3935,15473,2872,11641],"mc":"Arthur Gea","md":"20260730"},"440":{"n":"BNP Paribas Fortis European Open","m":[10052,3754,3700,11400,2337,3310,3356,9992,3319,4008,11222,3322,2709,10105,10645,11685,1842,1993,10130,11083,3375,8871,14601],"mc":"Tallon Griekspoor","md":"20261021"},"441":{"n":"Chengdu Open","m":[3212,9376,2726,2970,3310,3319,2860,3340,4008,1266,2874,3666,3809,2498,1857,3849,3621,8710,10130,2863,3052,7608,15473,14601],"mc":"Alejandro Davidovich Fokina","md":"20260925"},"444":{"n":"Lexus Eastbourne Open","m":[3739,8621,3793,3085,3356,2362,4010,4008,11222,10153,2709,3203,10638,4011,3849,10645,2278,3621,1993,2720,2862,3471],"w":[1556,2195,7819,2615,6708,5941,2588,2042,13478,2411,6368,5604,3223,2346,3831,2191,2734,6816,8419,2200,14146,7815,5775,6059,3000,5528,8404],"mc":"Zizou Bergs","wc":"Madison Keys","md":"20260624","wd":"20260623"},"503":{"n":"L&T Maha Open","w":[10830,6953,5613,4453,8808,12846,6769],"wc":"Mananchaya Sawangkaew","wd":"20260203"},"504":{"n":"Open BLS de Limoges","wd":"20261214"},"524":{"n":"Copa Colsanitas Colsubsidio","w":[2392,2346,3404,7815,2902,6059,3000,8808,3889,5749,12957,6723,6769],"wc":"Marie Bouzkova","wd":"20260331"},"525":{"n":"Palermo Ladies Open","w":[2387,7815,3508,9442,4666,3034],"wc":"Francesca Jones","wd":"20260721"},"611":{"n":"Adelaide International","m":[2964,3212,3700,9376,2869,3085,2362,3319,3811,2874,3716,11383,2709,3203,10638,1857,11685,1842,8710,3368,2862,4029,3471,1862],"w":[9820,8017,3641,1556,11219,2392,2195,2977,3785,2971,3018,3182,3840,2248,2588,2731,3792,1802,2748,2191,2737,8419,14146,3142,12287],"mc":"Tomas Machac","wc":"Mirra Andreeva","md":"20260114","wd":"20260113"},"620":{"n":"BCI Seguros Chile Open","m":[3700,7833,2970,11226,2622,4010,9992,3340,4008,11396,3666,3322,3809,4011,10105,2623,3772,3820,10044,2627,11755],"mc":"Luciano Darderi","md":"20260225"},"635":{"n":"VANDA Pharmaceuticals Berlin Tennis Open","w":[3126,3038,3626,2113,1797,6970,3039,8017,2221,7759,1556,2977,2971,7804,3182,3332,3387,2040,3840,2248,2672,2731,3792,707,2751,2984],"wc":"Linda Noskova","wd":"20260617"},"636":{"n":"Bad Homburg Open powered by Solarwatt","w":[9820,1797,6970,3039,3730,8017,2221,7759,2789,3641,6048,2977,3785,3380,3182,3387,3840,2248,2054,2672,3792,2748,7797,6500,2751],"wc":"Karolina Muchova","wd":"20260623"},"637":{"n":"Vanda Pharmaceuticals Mallorca Championships","m":[3212,7833,2970,11226,2869,2337,4115,9992,1266,11396,9213,2874,3322,11383,3809,11640,2635,1842,3093,2886,3052,4022,1287],"mc":"Alejandro Davidovich Fokina","md":"20260623"},"708":{"n":"Almaty Open","m":[2383,7833,2642,2367,2865,3739,2869,4010,3811,1266,10153,9213,2874,3716,3694,2636,10638,2498,1857,3849,464,3935,12284,13871,3471],"mc":"Daniil Medvedev","md":"20261021"},"711":{"n":"Abierto Mexicano Telcel presentado por HSBC","m":[2375,7602,2708,12657,2651,3212,2989,3774,9376,4115,2366,1266,10153,2874,3716,3203,10638,1857,3849,11398,1842,3093,2875,2886,3812,3935,4029,1287],"mc":"Flavio Cobolli","md":"20260225"},"713":{"n":"Miami Open presented by Itau","m":[2375,3623,3782,9250,2383,10052,7602,2708,2946,12657,2651,2964,3754,10319,3212,3209,2989,3774,3700,7833,10386,2642,2367,2865,9376,3739,2726,2970,11226,8621,11400,2869,3793,3085,2337,3310,4115,2622,3356,2362,11745,4010,9992,2860,2366,3340,11222,3511,3811,1266,10153,9213,2874,3666,3322,11383,11640,3203,10638,3953,2416,2498,1857,3849,11685,1842,3621,1993,3093,464,8710,3368,10130,2875,2886,3301,4022,3772,2862,15473,1287,10044,13871,3471,8885,1862,11641],"w":[3126,9820,3038,3626,2113,1797,6970,3039,3730,3382,8017,14311,2221,7759,1774,2789,3641,1556,2183,11219,6048,3221,2392,2195,2977,3018,3380,3182,7819,2615,5848,6708,3387,3840,6724,1649,3157,3913,2248,2588,2054,2672,10830,13478,2731,3792,5309,3908,6368,5604,1802,3223,2346,2748,3404,3831,2734,3746,2737,6816,8419,1809,2114,2458,7797,6488,707,7815,2902,5775,3142,6059,6500,5528,8404,1472,6571,5937,6061,2984,3388,6769,12287],"mc":"Jannik Sinner","wc":"Aryna Sabalenka","md":"20260321","wd":"20260320"},"718":{"n":"Cincinnati Open","m":[2375,9250,2383,10052,7602,2708,2946,12657,2651,296,2964,3754,10319,3209,2989,3774,3700,7833,10386,2642,2367,9376,3764,11757,3739,2726,2970,11226,8814,8621,11400,2869,3793,3085,2337,3310,4115,2622,10239,3356,2362,11745,4010,9992,2860,2366,3340,4008,11222,10219,3511,3811,1266,11396,10153,9213,2874,3716,3666,3322,3809,11640,3203,10638,1590,3953,8325,4011,8136,2416,1857,3849,11398,7509,10105,2278,3621,3093,12932,464,8710,3897,3052,2720,3301,4022,3935,3371,1287,1862],"w":[3126,9820,3038,3626,2113,1797,6970,3730,3382,8017,3417,14311,2221,7759,1774,3641,1556,2183,3221,2392,2195,2977,3785,2971,3018,7804,3380,3182,7819,3332,5848,6708,3387,2040,3840,6724,5941,1649,3157,2248,2588,2042,2054,2672,740,10830,13478,2411,3792,5309,3908,6368,5604,1802,3223,2346,2748,3404,10501,3831,3040,2191,2734,5705,5613,3746,3155,6816,6570,8419,2200,14146,2114,2458,7797,6488,707,2902,3142,6059,3000,5528,8404,8067,8808,1472,2974,5937,13479,3388],"mc":"Arthur Fils","wc":"Coco Gauff","md":"20260816","wd":"20260816"},"770":{"n":"L'Open 35 de Saint Malo","w":[3332,6708,10830,2980,2979,9169,8419,2458,2387,2902,4453,1472,5734,3508,6061,5161],"wc":"Moyuka Uchijima","wd":"20260428"},"786":{"n":"Zavarovalnica Triglav Ljubljana","w":[7815,15069,5161],"wc":"Samira De Stefano","wd":"20260915"},"793":{"n":"Transylvania Open powered by Kaufland","w":[3417,1774,2971,3387,5941,740,3908,2748,14460,2734,2179,5705,2737,6816,5775,3398,8067,4666,2984,5878,3034],"wc":"Sorana Cirstea","wd":"20260203"},"795":{"n":"Dow Tennis Classic","w":[6724,2980,6570,6488,2974,5937,13479],"wc":"Alina Charaeva","wd":"20260218"},"801":{"n":"Open Angers Loire Trélazé","w":[7209,707,8411,14080,3508,6061,16002,5161],"wc":"Clara Burel","wd":"20261202"},"811":{"n":"Korea Open","w":[2195,1649,2588,3908,6953,2748,2734,9169,5613,3746,6570,6413,14146,7672,5775,2751,5734,5937,6723,12287,3034],"wc":"Kimberly Birrell","wd":"20260922"},"836":{"n":"Nexo Dallas Open","m":[9250,7602,2708,2946,12657,2964,3212,3774,10386,11400,2860,1266,10153,2874,11383,10638,3953,1857,3849,3621,1993,3093,12932,464,3368,3935,1287],"mc":"Ben Shelton","md":"20260211"},"864":{"n":"Makarska Open","w":[10501,14146,4453,8404,15069,3889,7849,6723,7436,4291,16002,3388,6769,3034],"wc":"Maria Timofeeva","wd":"20260604"},"865":{"n":"Next Gen ATP Finals","m":[11640,15473,13871,14601,11641],"md":"20261210"},"866":{"n":"Lexus Nottingham Open","w":[3641,6048,2392,3785,3018,3380,7819,6708,2588,740,13478,6368,5604,3223,2346,2734,3746,6816,8419,2200,14146,2458,7672,7815,2902,3142,6059,5528],"wc":"Marie Bouzkova","wd":"20260616"},"867":{"n":"IEB+ Argentina Open","w":[10676,6500,15069,5749,4666,12957,5878],"wc":"Veronika Erjavec","wd":"20261125"},"870":{"n":"Trophée Clarins","w":[3641,1556,3785,7819,3332,6708,2588,2054,13478,1802,3040,9169,3746,6570,1809,14146,7672,707,2387,2902,5775,5528,2751,1472,14080,3508],"wc":"Diane Parry","wd":"20260512"},"871":{"n":"BBVA Open Internacional De Valencia","w":[10676,3889,6571,3508,8690,2984,12957,4291,5878],"wc":"Clara Burel","wd":"20260915"},"873":{"n":"Grand Est Open 88","w":[2179,7815,2902,4453,8404,2599,8411,6571,3508,6061,2984,7436,15755,5161],"wc":"Mayar Sherif","wd":"20260707"},"874":{"n":"Unicredit Iasi Open","w":[2411,2731,1802,2980,2748,14460,2734,2179,5705,6570,10676,3000,8404,3889,5734,3508,6061,7436,3388,3034],"wc":"Mayar Sherif","wd":"20260715"},"875":{"n":"Odlum Brown VanOpen","w":[5613,2200,7672,5734,2974,12287],"wc":"Taylah Preston","wd":"20260729"},"887":{"n":"Guadalajara Open presentado por Santander","w":[3382,14311,7819,3332,5848,3840,3157,2672,5309,6368,5604,2346,2979,2114,6488,3000,2751,1472,2974,5937,6061],"wc":"Iva Jovic","wd":"20260915"},"888":{"n":"Mubadala Citi DC Open","m":[9250,10052,2708,2946,12657,2651,2964,10319,3774,10386,3764,3739,2970,11400,2869,3793,3085,3356,3319,1266,10638,3953,2416,1993,10130,3471],"w":[2113,1797,8017,7759,2789,3641,1556,6048,2977,3785,2971,3380,3387,3840,6724,1649,3157,2054,2672,3792,6368,3831,2191,6413],"mc":"Taylor Fritz","wc":"Alexandra Eala","md":"20260729","wd":"20260729"},"889":{"n":"Chennai Open","w":[1649,6368,5613,6413,5775,3000,8067,3889,5734,6571,6723,3705,16002,3388,15755],"wc":"Magda Linette","wd":"20261103"},"896":{"n":"Parma Ladies Open presented by Iren","w":[3417,2042,10830,5309,3404,2179,2458,3142,6059,6500,8808,8411,5734,13479,4666,7436],"wc":"Dayana Yastremska","wd":"20260512"},"897":{"n":"Open delle Puglie Trofeo","w":[2179,10676,8411,12846,9442,4666,5161],"wc":"Leyre Romero Gormaz","wd":"20260603"},"900":{"n":"Open Capfinances Rouen Métropole","w":[3382,1774,3380,3332,3387,3913,2054,10830,3908,3223,2346,10501,3831,2191,2734,5705,3746,2737,6570,2387,2902,1472,14080,5937,6061,7436],"wc":"Marta Kostyuk","wd":"20260415"},"904":{"n":"LP Open by IND","w":[10676,15069,4666,2984,12957,4291,6769,5878],"wc":"Rebeka Masarova","wd":"20261118"},"908":{"n":"ATX Open","w":[14311,7804,5848,3387,6724,2588,5309,3908,3223,2980,2734,2979,3746,2114,7815,2902,5775,8404,6571,13479,2984],"wc":"Peyton Stearns","wd":"20260225"},"911":{"n":"Mérida Open","w":[2392,3785,2971,3380,2615,2040,1649,3157,2054,2672,6368,5604,1802,2346,3404,10501,707,3142,6059,2751],"wc":"Cristina Bucsa","wd":"20260225"},"925":{"n":"ASB Classic","m":[9250,10319,2989,7833,3739,2970,11400,4115,9992,2366,3340,1266,9213,3666,8325,3849,3621,1993,3375,4022,3772,10044,8885],"w":[1797,14311,7759,3785,7819,5848,3387,2040,1649,2054,7209,13478,5309,6368,3223,3404,14460,3831,7797,7815,3000,8404,2599,2751,1472],"mc":"Jakub Mensik","wc":"Elina Svitolina","md":"20260113","wd":"20260106"},"930":{"n":"Mubadala Abu Dhabi Open presented by Abu Dhabi Sports Council","w":[7759,3641,2195,3785,3182,7819,3840,6724,3157,3913,7209,2731,3792,6368,5604,2191,1809,14146,3142,5528,2751,6571,16002,3388],"wc":"Sara Bejlek","wd":"20260203"},"942":{"n":"Hamburg Open","m":[9250,7602,2708,2651,2964,10319,3212,3209,3700,7833,2367,3739,11226,3085,2337,10427,3716,3666,3322,11383,3809,3203,10638,4011,2416,3849,1993,2886,3375],"mc":"Ignacio Buse","md":"20260519"},"947":{"n":"Catalonia Open Solgironès","w":[5848,3387,6724,3908,14460,3040,2191,6816,6570,5775,6059,8067,6571,8690,2984,4291],"wc":"Daria Kasatkina","wd":"20260428"},"959":{"n":"China Open","m":[2375,2383,7602,2651,296,10319,3209,3700,10386,2642,2367,2865,2726,11226,2337,3310,4115,2362,4010,10427,9992,3319,2366,3340,4008,3811,2635,2636,1590,11382],"w":[3126,9820,3038,3626,1797,6970,3039,3730,8017,3417,14311,2221,2789,3641,2183,6048,2392,2195,2977,2971,3018,7804,3380,3182,7819,3332,2615,5848,6708,3387,2040,3840,6724,5941,1649,3157,2248,2588,2054,7209,2672,10830,13478,2411,2731,3792,5309,3908,6368,5604,6953,3223,2748,3404,10501,3040,2191,2734,5705,3746,6570,2200,6413,1809,14146,2458,7797,6488,7672,5775,3142,3000,2751,3889,5937,6061,8690,6723,4291,15426],"mc":"Novak Djokovic","wc":"Zheng Qinwen","md":"20261002","wd":"20261002"},"961":{"n":"Warsaw T-Mobile Polish Open","w":[15069,3889,7849,14080,9442,6061,16002,17105],"wc":"Carol Young Suh Lee","wd":"20260804"},"963":{"n":"Ningbo Open","w":[3126,3382,8017,14311,2221,7759,1774,3641,2183,2392,2195,3182,7819,3332,2615,5941,3157,2411,5309,3908,1802,2191,6413,1809,5775,3889,15426],"wc":"Elena Rybakina","wd":"20261021"},"964":{"n":"Kia Open","w":[2980,14460,2902,4453,2974,13479,5749,6061,7436,17105,6769],"wc":"Claire Liu","wd":"20260909"},"970":{"n":"Brisbane International presented by ANZ","m":[2383,2708,2964,3754,3212,3774,10386,9376,11400,3085,2362,2860,2366,11222,3811,3716,3666,3203,1590,2416,1857,3849,3093,3368,4030,2862,1287,3471,8885,1862],"w":[3126,9820,3038,2113,6970,3039,3382,8017,1774,3641,1556,3221,2392,2195,2977,2971,3380,3182,6708,3840,6724,3157,3913,2588,2672,2731,3792,1802,2346,2748,2191,2734,2737,8419,1809,707,2902,3142,5528,6061,12287],"mc":"Daniil Medvedev","wc":"Aryna Sabalenka","md":"20260106","wd":"20260106"},"971":{"n":"Bank of China Hong Kong Tennis Open","m":[2642,2367,2865,3764,3739,2970,2337,3310,4115,9992,1266,9213,2874,11398,1842,1993,464,3897,2875,3052,4022,2365,10044,13871],"mc":"Alexander Bublik","md":"20260107"},"974":{"n":"Tiriac Open","m":[3793,3310,4115,10239,9992,3340,1266,9213,3203,2635,8136,2498,10105,1842,4099,8710,2720,3301,2623,12284,11755],"mc":"Mariano Navone","md":"20260401"},"976":{"n":"Megasaray Hotels Open 2","w":[3417,2411,2179,5705,6570,6413,10676,3000,8411,3889,5734,5749,4666,12957,7436,16002,5878,3034],"wc":"Anhelina Kalinina","wd":"20260304"},"979":{"n":"Workday Canberra International","w":[7804,3332,5941,6953,3040,2179,9169,6413,6488,8067,8808,5734,12846,5937,4666,7436,3705,16002,3388,3034],"wc":"Joanna Garland","wd":"20260106"},"995":{"n":"Oeiras Jamor Ladies Open","w":[3417,14460,2179,7797,6488,4453,8404,3889,5734,6571,2984,6723,16002,3388,17105,6769,5878],"wc":"Maja Chwalinska","wd":"20260414"},"997":{"n":"The HSBC Championships","w":[3126,14311,7759,1774,3641,11219,6048,3221,2392,3018,2040,3840,2054,740,3908,2346,2737,6816,2200,6413,707,7815,2902,3398,5528],"wc":"Donna Vekic","wd":"20260610"},"998":{"n":"Montreux Nestlé Open","w":[2387,7849,3508,8690,2984,12957,4291,3388,5161,3034],"wc":"Fiona Ferro","wd":"20260908"},"1001":{"n":"Hangzhou Open","m":[2383,2642,3739,2362,10219,11396,10153,9213,3716,2636,10638,2416,11398,7509,11382,3093,12932,3375,3812,4030,4022,3935,3471],"mc":"Daniil Medvedev","md":"20260925"},"1002":{"n":"MSC Hamburg Ladies Open","w":[2411,2731,1802,14460,3040,2734,2179,5705,6570,7797,10676,3000,3889,7849,5734,6061,3388,6769,5878],"wc":"Tamara Korpatsch","wd":"20260722"},"1005":{"n":"SP Open","w":[2731,2980,14460,6570,2902,6059,6500,8067,13479,5749,7436,16002,17105,6769],"wc":"Kaitlin Quevedo","wd":"20260916"},"1007":{"n":"Reto Win Tennis Cali Open","w":[2979,10676,6500,4453,2599,2751,15069,5937,5749,4666,8690,2984,5161,3034],"wc":"Leyre Romero Gormaz","wd":"20261103"},"1009":{"n":"Singapore Tennis Open","w":[9820,3417,2221,7759,3641,3018,6708,3387,2040,2042,5309,2191,5705,1809,2387,12846,3705],"wc":"Leylah Fernandez","wd":"20260923"},"1012":{"n":"Megasaray Hotels Open 1","w":[2411,2179,5705,6413,10676,3000,2599,3889,5734,5749,4666,12957,5878],"wc":"Moyuka Uchijima","wd":"20260225"},"1013":{"n":"Megasaray Hotels Open 3","w":[3417,2411,6570,6413,10676,3000,2599,8411,3889,5734,4666,12957,7436,16002,5878,3034],"wc":"Anhelina Kalinina","wd":"20260311"},"1015":{"n":"Lexus Ilkley Open","w":[6724,6953,9169,5613,2458,7797,6488,7672,8067,12846,14080,2974,5937,13479,2752,12287],"wc":"Ashlyn Krueger","wd":"20260610"},"1017":{"n":"ATV Bancomat Tennis Open","w":[2387,7815,7849,6571,9442,5749,4666,16002,6769],"wc":"Francesca Jones","wd":"20260714"},"1018":{"n":"Cerity Partners Hall of Fame Open for the Van Alen Cup Presented by the Margaret Fund","w":[2346,5613,3746,6488,8067,13479],"wc":"Tatjana Maria","wd":"20260709"},"1019":{"n":"Delta Motors Tolentino Open","w":[10676,2599,15069,6571,2984,12957,5161,5878],"wc":"Julia Grabher","wd":"20260922"},"1020":{"n":"Vanda Pharmaceuticals Mallorca Women's Championships","w":[2599,15069,7849,9442,8690,2984,4291,3034],"wc":"Ariana Geerlings","wd":"20261013"},"1022":{"n":"Eupago Porto Open","w":[10501,7797,14080,16296,2752,17105],"wc":"Maria Timofeeva","wd":"20260922"},"1024":{"n":"Caldas da Rainha Ladies Open","w":[7797,8411,7849,16296,15755],"wc":"Lisa Pigato","wd":"20260915"},"1025":{"n":"RoveretOpen Città della Pace","w":[2979,6816,6570,8067,8411,6571,4666,6061,7436,16002],"wc":"Bianca Andreescu","wd":"20261013"},"1027":{"n":"Huzhou Open","w":[3155,3889,15426,5878],"wc":"Katarzyna Kawa","wd":"20260428"},"1028":{"n":"Jingshan Tennis Open","w":[2387,6059,10858,12287],"wc":"Alexandra Shubladze","wd":"20260929"},"1029":{"n":"Suzhou Open","w":[2980,3040,5705,5613,1809,6488,2751,5734,12846,5937,6061,15426,12287],"wc":"Rebecca Sramkova","wd":"20261006"},"1034":{"n":"Queretaro Open","w":[2346,2979,2387,4453,3034],"wc":"Bianca Andreescu","wd":"20261028"},"1036":{"n":"Samsun Open","w":[2979,6816,2902,4453,8067,2599,7849,6571,4666,7436,3388],"wc":"Ayla Aksu","wd":"20261007"},"1038":{"n":"Quito Open","w":[2346,15069,5749,6769],"wc":"Ipek Oz","wd":"20261201"},"1053":{"n":"Ostrava Open","w":[7804,3332,2054,5309,3223,2346,3040,3746,2458,7797,6488,2387,2902,3000,2599,5734],"wc":"Katie Boulter","wd":"20260203"},"1055":{"n":"125 Philippine Women's Open","w":[7759,2040,13478,6953,2346,3404,5613,6570,6413,6500,4453,12846,3705,3388,6769],"wc":"Camila Osorio","wd":"20260127"},"1056":{"n":"Oeiras 1 Jamor Indoor","w":[3417,2411,14460,9169,2458,6488,10676,8067,7849,7436],"wc":"Alina Korneeva","wd":"20260210"},"1057":{"n":"Oeiras 2 Jamor Indoor","w":[5941,14460,2458,7797,16002],"wc":"Daria Snigur","wd":"20260217"},"1058":{"n":"Dubrovnik Open","w":[3417,2411,14460,3040,2179,6570,10676,8404,8411,7849,4666,12957,7436,4291,16002,5878,3034],"wc":"Andrea Lazaro Garcia","wd":"20260324"},"1059":{"n":"Open Arena Les Sables d'Olonne","w":[3040,9169,2387,8067,8411,4666,7436,4291,17105,6769],"wc":"Dominika Salkova","wd":"20260218"},"1061":{"n":"Oeiras Open CETO","w":[2979,6413,2387,7815,4666,12957,4291,17105,6769],"wc":"Fiona Ferro","wd":"20260421"},"1062":{"n":"Istanbul Open","w":[2040,10501,6413,7815,7849,9442,12957,5161],"wc":"Maria Timofeeva","wd":"20260505"},"1063":{"n":"Austin 125 2","w":[3785,2040,2588,13478,2731,3908,6953,3223,2748,2979,2458,7797,2902,5775,6500,5528,8404,8067,2751,6571,3388,12287],"wc":"Lanlana Tararudee","wd":"20260310"},"1064":{"n":"Grand Prix Open Villa de Madrid by Silverway","w":[7804,2179,9169,6413,7815,15069,8411,6571,5937,8690,6723,4291,3388,17105,6769],"wc":"Lisa Pigato","wd":"20260408"},"1065":{"n":"Internazionali Femminili Di Brescia","w":[2179,3155,2387,2599,9442],"wc":"Mayar Sherif","wd":"20260616"},"1066":{"n":"Memorial Eugenio Fontana","w":[14460,2179,3155,10676,2599,15069,8411,3889,7849,4666,8690,7436,4291,15755,5161,6769,3034],"wc":"Katarzyna Kawa","wd":"20260609"},"1067":{"n":"The Memphis Classic","w":[3182,5848,6708,2588,13478,5604,3223,2346,3404,3746,3155,14146,2458,6488,5775,6500,18772,5528,2751,1472,12846,5937,13479,8690],"wc":"Kristina Liutova","wd":"20260729"},"1069":{"n":"Vanda Pharmaceuticals Athens Open","w":[6048,3018,3380,7819,1649,2042,10830,3792,5309,10501,9169,8419,2200,6413,1809,2902,6059,2984],"wc":"Barbora Krejcikova","wd":"20260714"},"1070":{"n":"Figueira Da Foz Ladies Open","w":[9169,6570,6488,8067,15755],"wc":"Darja Vidmanova","wd":"20260616"},"1071":{"n":"Enka Open","w":[6953,5775,8808,12846,10858,17105],"wc":"Lanlana Tararudee","wd":"20260714"},"1072":{"n":"Generali Open Ladies Kitzbühel","w":[7797,2599,15069,16296,8690,15755,5878],"wc":"Sinja Kraus","wd":"20260714"},"1073":{"n":"Axeria Open 2026 powered by Intaro Sport","w":[14460,7815,10676,15069,16296,4666,6769],"wc":"Laura Samson","wd":"20260728"},"1075":{"n":"Ennoble Care Philly Open","w":[6708,6724,14460,5613,3746,3155,8419,7672,2902,5775,6059,2599,1472,6571,16296,3388,5878],"wc":"Katie Volynets","wd":"20260824"},"1076":{"n":"ATIK Antalya Open","w":[7815,10676,3889,9442,4666],"wc":"Rositsa Dencheva","wd":"20260908"},"1077":{"n":"Turk Telekom Ankara Open","w":[6500,5749,16002,15426],"wc":"Berfu Cengiz","wd":"20260923"},"1078":{"n":"Adana Open","w":[6816,2902,4453,8067,7849,5749,4666,16002,3388],"wc":"Leolia Jeanjean","wd":"20260929"},"1079":{"n":"Lisboa Belem Open","w":[2387,7815,6059,10676,3508,12957,6769],"wc":"Clara Burel","wd":"20261013"},"1080":{"n":"Curitiba Open","w":[7815,10676,6500,2599,15069,5749,4666,2984,5161],"wc":"Alice Tubello","wd":"20261027"},"1081":{"n":"Valle D'Aosta Ladies Open","w":[6570,2902,8067,8411,7849,6571,9442,6061,8690,6723],"wc":"Alina Charaeva","wd":"20261028"},"1082":{"n":"Angola Ladies Open","w":[2902,7849],"wc":"Sofya Lansere","wd":"20261104"},"1084":{"n":"DIRECTV Open Presentado por Compesar","w":[2346,2979,10676,2599,15069,5749,4666,8690,2984,4291,5161,5878,3034],"wc":"Bianca Andreescu","wd":"20261110"}};
+/*FIELD:END*/
+if (FIELD26[306] && !FIELD26[941]) FIELD26[941] = FIELD26[306];   // 스웨덴 오픈(보스타드): 작년과 올해 대회 번호가 다르다
+
+/* 한글 이름 (ESPN 선수 id 기준) */
+const KO_NAME = {
+  2375:'즈베레프',3623:'시너',3782:'알카라스',9250:'셸턴',2383:'메드베데프',10052:'피스',7602:'코볼리',2708:'티아포',
+  2946:'프리츠',12657:'호다르',2651:'드 미노',296:'조코비치',2964:'폴',3754:'레헤츠카',10319:'멘시크',3212:'다비도비치 포키나',
+  3209:'오제알리아심',2989:'루드',3774:'나카시마',3700:'세룬돌로',7833:'다르데리',10386:'티엔',2642:'루블레프',2367:'하차노프',
+  2865:'부블릭',9376:'바체로',3764:'무세티',2726:'후르카츠',2869:'치치파스',2622:'베레티니',3085:'움베르',
+  3126:'리바키나',9820:'안드레예바',3038:'사발렌카',3626:'고프',2113:'페굴라',1797:'스비톨리나',6970:'노스코바',3039:'무호바',
+  3730:'시비옹테크',3382:'코스튜크',8017:'슈나이더',3417:'흐발린스카',14311:'요비치',2221:'메르텐스',7759:'에알라',1774:'크르스테아',
+  2789:'오사카',3641:'페르난데스',1556:'키스',2183:'벤치치',11219:'음보코',6048:'정친원',3221:'아니시모바',2195:'오스타펜코',
+  2977:'칼린스카야',3785:'나바로',3018:'사카리',2615:'파올리니',2040:'베키치',
+};
+const KO_EVENT = { 'Next Gen ATP Finals': '넥스트젠 파이널스', 'United Cup': '유나이티드컵', 'Laver Cup': '레이버컵' };
+const ROUND = { 'Qualifying 1st Round':'예선 1회전', 'Qualifying 2nd Round':'예선 2회전', 'Qualifying Final':'예선 결승',
+  'Round 1':'1회전', 'Round 2':'2회전', 'Round 3':'3회전', 'Round 4':'4회전', 'Round of 16':'16강',
+  'Quarterfinal':'8강', 'Quarterfinals':'8강', 'Semifinal':'준결승', 'Semifinals':'준결승', 'Final':'결승',
+  'Group Stage':'조별리그', 'Round Robin':'조별리그' };
+const KIND = { 'mens-doubles':'복식', 'womens-doubles':'복식', 'mixed-doubles':'혼합복식' };
+const SURF = { H: '하드', C: '클레이', G: '잔디' };
+const GROUPS = [['GS', '그랜드슬램'], ['1000', '1000'], ['500', '500'], ['250', '250'], ['ETC', '파이널·단체전']];
+
+/* ───────── 시간 도우미 (모두 한국시간) ───────── */
+const DAY = 86400000, DOW = ['일','월','화','수','목','금','토'];
+const qs = new URLSearchParams(location.search);
+const FIXED_NOW = qs.get('now') ? new Date(qs.get('now')) : null;   // 점검용: ?now=2026-09-05T12:00:00Z
+const now = () => FIXED_NOW || new Date();
+const kf = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const kp = d => Object.fromEntries(kf.formatToParts(d).map(x => [x.type, x.value]));
+const kDay = d => { const p = kp(d); return `${p.year}-${p.month}-${p.day}`; };
+const kTime = d => { const p = kp(d); return `${p.hour}:${p.minute}`; };
+const dayNum = key => Date.parse(key + 'T00:00:00Z') / DAY;
+const kDate = d => { const k = kDay(d), p = k.split('-'); return `${+p[1]}.${p[2]}(${DOW[new Date(k + 'T00:00:00Z').getUTCDay()]})`; };
+const dayLabel = d => { const n = dayNum(kDay(d)) - dayNum(kDay(now())); return n === 0 ? '오늘' : n === 1 ? '내일' : n === 2 ? '모레' : n === -1 ? '어제' : ''; };
+function until(d) {
+  const m = Math.round((d - now()) / 60000);
+  if (m < -5) return '예정 시각 지남';
+  if (m < 10) return '곧 시작';
+  if (m < 60) return `${m}분 뒤`;
+  if (m < 48 * 60) return `${Math.floor(m / 60)}시간 ${m % 60 ? (m % 60) + '분 ' : ''}뒤`;
+  return `${Math.round(m / 1440)}일 뒤`;
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = id => document.getElementById(id);
+
+/* ───────── 시즌 일정 가공 ───────── */
+function tzOffset(tz, date) {   // 그 날짜에 그 도시가 UTC 보다 몇 시간 앞서나
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+  const p = Object.fromEntries(f.formatToParts(date).map(x => [x.type, +x.value]));
+  return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - date) / 3600000;
+}
+function watchBand(tz, date) {  // 현지 오전 11시 시작 가정 → 한국에서 보는 시간대
+  if (!tz) return '';
+  let h; try { h = ((11 - tzOffset(tz, date) + 9) % 24 + 24) % 24; } catch (e) { return ''; }
+  const band = h >= 6 && h < 12 ? '낮 경기' : h >= 12 && h < 17 ? '오후~밤' : h >= 17 && h < 21 ? '저녁~새벽' : '심야~아침';
+  return `한국 ${String(Math.floor(h)).padStart(2, '0')}시쯤부터 · ${band}`;
+}
+const tierWord = t => t === 'GS' ? '그랜드슬램' : t === 'FIN' ? '파이널' : t === 'TEAM' ? '단체전' : t === 'ETC' ? '' : t;
+const Y0 = Date.UTC(YEAR, 0, 1), YDAYS = 365;
+const SEASON = RAW.map(r => {
+  const [m, d] = r[0].split('-').map(Number);
+  const tiers = [r[8], r[9]].filter(Boolean);
+  const group = tiers.includes('GS') ? 'GS' : tiers.includes('1000') ? '1000' : tiers.some(t => t === 'FIN' || t === 'TEAM' || t === 'ETC') ? 'ETC' : tiers.includes('500') ? '500' : '250';
+  const start = new Date(Date.UTC(YEAR, m - 1, d, 3)), end = new Date(Date.UTC(YEAR, m - 1, d + r[1] - 1, 14));
+  const em = end.getUTCMonth() + 1, ed = end.getUTCDate();
+  let label;
+  if (r[8] && r[9]) label = r[8] === r[9] ? (r[8] === 'GS' || r[8] === 'TEAM' ? tierWord(r[8]) : `ATP·WTA ${tierWord(r[8])}`) : `ATP ${tierWord(r[8])} · WTA ${tierWord(r[9])}`;
+  else label = (r[8] ? `ATP ${tierWord(r[8])}` : `WTA ${tierWord(r[9])}`).trim();
+  return { start, end, d0: (Date.UTC(YEAR, m - 1, d) - Y0) / DAY, days: r[1], name: r[2], ko: r[3], city: r[4], country: r[5], surf: r[6], indoor: !!r[7],
+           men: r[8], women: r[9], tid: r[11], group, label, big: group === 'GS' || group === '1000' || tiers.includes('FIN'),
+           range: `${m}.${String(d).padStart(2, '0')} – ${em}.${String(ed).padStart(2, '0')}`, band: watchBand(r[10], start) };
+}).sort((a, b) => a.start - b.start || b.days - a.days);
+SEASON.forEach((e, i) => e.i = i);
+const byTid = new Map(SEASON.filter(e => e.tid).map(e => [e.tid, e]));
+const mandatory = (e, k) => { const t = k === 'w' ? e.women : e.men; return t === 'GS' || (t === '1000' && !(k === 'm' && e.tid === '42')); };   // 몬테카를로만 의무 아님
+const title = e => e.ko || e.name;
+const place = e => `${e.city}${e.country && e.country !== e.city ? ', ' + e.country : ''}`;
+const surfText = e => e.surf ? (e.indoor ? '실내 ' : '') + SURF[e.surf] : '코트 미정';
+const dDay = e => { const n = now(); return e.end < n ? '종료' : e.start <= n ? '진행 중' : 'D-' + Math.ceil((e.start - n) / DAY); };
+
+/* ───────── 선수 · 실시간 자료 (ESPN) ───────── */
+const API = qs.get('api') || 'https://site.api.espn.com/apis/site/v2/sports/tennis/';   // ?api= 는 점검용
+const pool = new Map();          // 선수 id → {id, name, tour, rank, country}
+for (const [id, p] of Object.entries(PLAYERS0)) pool.set(id, { id, name: p[0], tour: p[1], rank: p[2], country: p[3] });
+let comps = [], evById = new Map(), rankDate = '', loadedAt = null, loadError = '';
+const getJSON = async u => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+
+async function loadRankings() {
+  const res = await Promise.allSettled(['atp', 'wta'].map(t => getJSON(`${API}${t}/rankings`)));
+  if (res.every(r => r.status !== 'fulfilled')) throw new Error('랭킹');
+  res.forEach((r, i) => {
+    const rk = r.status === 'fulfilled' && r.value.rankings && r.value.rankings[0]; if (!rk) return;
+    rankDate = rk.update || rankDate;
+    const tour = i ? 'W' : 'A';
+    for (const p of pool.values()) if (p.tour === tour) p.rank = null;     // 150위 밖으로 밀려난 선수
+    for (const x of rk.ranks || []) if (x.athlete) pool.set(String(x.athlete.id), { id: String(x.athlete.id), name: x.athlete.displayName, tour, rank: x.current, country: x.athlete.flagAltText || '' });
+  });
+}
+function side(x) {
+  const a = x.athlete, r = x.roster;
+  return { ids: String(x.id ?? '').split('-'), name: a ? a.displayName : r ? r.displayName : '상대 미정',
+           country: a && a.flag ? a.flag.alt : '', known: !!(a || r), winner: x.winner === true,
+           sets: (x.linescores || []).map(l => ({ v: l.value, tb: l.tiebreak })) };
+}
+function parseBoard(json, evMap, cMap) {
+  for (const ev of json.events || []) {
+    let E = evMap.get(ev.id);
+    if (!E) { const [tid, yr] = String(ev.id).split('-'); evMap.set(ev.id, E = { id: ev.id, tid, year: +yr, name: ev.name, start: new Date(ev.date), end: new Date(ev.endDate),
+      field: { m: new Set(), w: new Set() }, all: { m: new Set(), w: new Set() } }); }
+    for (const g of ev.groupings || []) for (const c of g.competitions || []) {
+      if (cMap.has(c.id)) continue;
+      const st = (c.status && c.status.type) || {};
+      const m = { id: c.id, ev: E, slug: (g.grouping && g.grouping.slug) || '', date: new Date(c.date), timeValid: c.timeValid !== false,
+                  state: st.state || 'pre', sname: st.name || '', round: (c.round && c.round.displayName) || '',
+                  court: (c.venue && c.venue.court) || '', sides: (c.competitors || []).map(side) };
+      if (m.sides.length !== 2) continue;
+      cMap.set(c.id, m);
+      if (!/singles/.test(m.slug)) continue;
+      const k = m.slug.startsWith('womens') ? 'w' : 'm';
+      for (const s of m.sides) {
+        if (!s.known || s.ids.length !== 1) continue;
+        E.all[k].add(s.ids[0]); if (!/^Qualifying/.test(m.round)) E.field[k].add(s.ids[0]);
+        if (!pool.has(s.ids[0])) pool.set(s.ids[0], { id: s.ids[0], name: s.name, tour: k === 'w' ? 'W' : 'A', rank: null, country: s.country });
+      }
+    }
+  }
+}
+async function loadBoards() {
+  // 하루짜리 조회 = 그날 열려 있던 대회 전부. 범위 조회는 범위 안에서 시작하거나 끝나는 대회만 주므로(길게 걸친 대회는 빠진다) 둘을 합친다.
+  const n = now(), q2 = [ymd(new Date(n - DAY)), `${ymd(n)}-${ymd(new Date(+n + 7 * DAY))}`];
+  const res = await Promise.allSettled(['atp', 'wta'].flatMap(t => q2.map(d => getJSON(`${API}${t}/scoreboard?dates=${d}`))));
+  if (res.every(r => r.status !== 'fulfilled')) throw new Error('대진');
+  const evMap = new Map(), cMap = new Map();
+  for (const r of res) if (r.status === 'fulfilled') parseBoard(r.value, evMap, cMap);
+  evById = evMap; comps = [...cMap.values()];
+}
+
+/* ───────── 선수 기준 보기 ───────── */
+const koName = p => KO_NAME[p.id] || p.name;
+const tourRank = p => p.rank ? `${p.tour === 'W' ? 'WTA' : 'ATP'} ${p.rank}위` : (p.tour === 'W' ? 'WTA' : 'ATP');
+const byRank = (a, b) => ((pool.get(String(a)) || {}).rank || 999) - ((pool.get(String(b)) || {}).rank || 999);
+function viewOf(m, pid) {
+  const i = m.sides.findIndex(s => s.ids.includes(pid)); if (i < 0) return null;
+  const me = m.sides[i], opp = m.sides[1 - i];
+  const score = me.sets.map((s, k) => { const o = opp.sets[k]; if (!o) return ''; const tb = [s.tb, o.tb].filter(v => v != null); return `${s.v}-${o.v}` + (tb.length ? `(${Math.min(...tb)})` : ''); }).filter(Boolean).join(' ');
+  return { m, me, opp, score, won: me.winner, lost: opp.winner };
+}
+const matchesOf = pid => comps.map(m => viewOf(m, pid)).filter(Boolean).sort((a, b) => a.m.date - b.m.date);
+const evName = E => { const s = byTid.get(E.tid); return (s && s.ko) || KO_EVENT[E.name] || E.name; };
+const roundName = m => (ROUND[m.round] || m.round) + (KIND[m.slug] ? ' ' + KIND[m.slug] : '');
+function oppText(v) {
+  const o = v.opp; if (!o.known) return '상대 미정';
+  const p = o.ids.length === 1 ? pool.get(o.ids[0]) : null;
+  return esc(p ? koName(p) : o.name) + (p && p.rank ? ` <span class="muted">${p.rank}위</span>` : '');
+}
+const resultWord = v => v.m.sname === 'STATUS_WALKOVER' ? ' (부전승)' : v.m.sname === 'STATUS_RETIRED' ? ' (기권)' : '';
+const isGroup = m => /group|robin/i.test(m.round);
+
+const LIVE_YEAR = +qs.get('yr') || YEAR;   // ?yr= 는 점검용 (지난 시즌 대진을 올해 일정에 붙여 본다)
+const liveEv = e => e.tid ? evById.get(`${e.tid}-${LIVE_YEAR}`) : null;
+function liveText(pid, L) {
+  const ms = matchesOf(pid).filter(v => v.m.ev === L && /singles/.test(v.m.slug));
+  if (ms.some(v => v.m.state === 'in')) return '경기 중';
+  const next = ms.find(v => v.m.state === 'pre');
+  if (next) return next.m.timeValid ? `${dayLabel(next.m.date) || kDate(next.m.date)} ${kTime(next.m.date)}` : '다음 경기 시간 미정';
+  const last = ms.filter(v => v.m.state === 'post').pop();
+  if (!last) return '';
+  if (isGroup(last.m)) return '출전 중';
+  if (last.won) return last.m.round === 'Final' ? '우승' : '다음 라운드 진출';
+  return last.m.round === 'Final' ? '준우승' : `${roundName(last.m)} 탈락`;
+}
+/* 선수 p 가 대회 e 에 나오나 — in: 대진 확정 / exp: 의무 출전이라 예상 / last: 작년에 나왔음 */
+function playAt(e, p) {
+  const k = p.tour === 'W' ? 'w' : 'm', tier = k === 'w' ? e.women : e.men;
+  if (!tier) return null;
+  const L = liveEv(e), F = FIELD26[e.tid] || {};
+  if (L && L.all[k].has(p.id)) { const t = liveText(p.id, L); return { kind: 'in', text: '대진 확정' + (t ? ' · ' + t : '') }; }
+  if (L && L.field[k].size) return null;            // 본선 대진이 나왔는데 이름이 없다 = 안 나온다
+  const cut = tier === 'GS' ? 104 : tier === 'FIN' ? 8 : mandatory(e, k) ? (e.days <= 8 ? 45 : 70) : 0;
+  if (p.rank && p.rank <= cut) return { kind: 'exp', text: '출전 예상' };
+  if ((F[k] || []).includes(+p.id)) return { kind: 'last', text: '작년 출전' };
+  return null;
+}
+
+/* ───────── 대진표 ─────────
+   올해 대진이 나왔으면 그것, 아니면 작년(2026) 같은 대회의 대진표를 그 대회 날짜로 불러온다. */
+const ALIAS26 = { 941: '306' };
+const ROUND_ORD = { 'Round 1': 1, 'Round 2': 2, 'Round 3': 3, 'Round 4': 4, 'Round of 16': 5, 'Quarterfinal': 6, 'Quarterfinals': 6, 'Semifinal': 7, 'Semifinals': 7, 'Final': 8 };
+const drawCache = new Map();
+function mainDraw(list, E, g) {
+  const seen = new Set();   // 같은 경기가 두 번 들어 있는 해가 있어(2022 등) 라운드+선수 조합으로 한 번만 남긴다
+  return list.filter(m => {
+    if (m.ev !== E || m.slug !== (g === 'w' ? 'womens-singles' : 'mens-singles')) return false;
+    if (!ROUND_ORD[m.round] && !isGroup(m)) return false;      // 예선, 라운드 이름 없는 떠돌이 경기는 뺀다
+    const k = m.round + '|' + m.sides.map(x => x.ids[0]).sort().join('-'); if (seen.has(k)) return false; seen.add(k); return true;
+  });
+}
+function getDraw(e, yr, g) {   // → 경기 배열 | 'loading' | null(없음)
+  if (!e.tid) return null;
+  const mid = ymd(new Date(+e.start + e.days * DAY / 2));
+  if (yr === LIVE_YEAR) {
+    const L = liveEv(e); if (L && L.field[g].size) return mainDraw(comps, L, g);
+    if (e.start - now() > 4 * DAY) return null;          // 아직 대진이 나올 때가 아니다
+  }
+  const key = `${e.tid}|${yr}|${g}`; if (drawCache.has(key)) return drawCache.get(key);
+  // 지난 해는 작년 대회의 한가운데 날짜(월·일)를 그 해로 옮겨 찾고, 없으면 앞뒤 3주를 훑는다
+  const md = (yr === LIVE_YEAR ? mid : ((FIELD26[e.tid] || {})[g + 'd'] || mid)).slice(4);
+  const id = `${yr <= 2026 ? (ALIAS26[e.tid] || e.tid) : e.tid}-${yr}`, league = g === 'w' ? 'wta' : 'atp';
+  const pull = async q => { const em = new Map(), cm = new Map(); parseBoard(await getJSON(`${API}${league}/scoreboard?dates=${q}`), em, cm); const E = em.get(id); return E ? mainDraw([...cm.values()], E, g) : []; };
+  drawCache.set(key, 'loading');
+  (async () => {
+    let list = await pull(`${yr}${md}`);
+    if (!list.length && yr !== LIVE_YEAR) { const c = Date.UTC(yr, +md.slice(0, 2) - 1, +md.slice(2)); list = await pull(`${ymd(new Date(c - 21 * DAY))}-${ymd(new Date(c + 21 * DAY))}`); }
+    return list;
+  })().then(list => drawCache.set(key, list.length ? list : null)).catch(() => drawCache.set(key, null)).finally(() => { if (SEASON[pick] === e) renderDetail(); });
+  return 'loading';
+}
+/* 결승에서 거꾸로 올라가며 "이 선수가 앞 라운드에서 치른 경기"를 찾아 대진 순서를 되살린다 */
+function bracketCols(ms) {
+  const by = new Map();
+  for (const m of ms) { const o = ROUND_ORD[m.round] || 0; if (!by.has(o)) by.set(o, []); by.get(o).push(m); }
+  const ords = [...by.keys()].filter(o => o > 0).sort((a, b) => a - b), cols = [];
+  let next = null;
+  for (let i = ords.length - 1; i >= 0; i--) {
+    const list = by.get(ords[i]).slice().sort((a, b) => a.date - b.date); let ordered = list;
+    if (next) {
+      const left = new Set(list); ordered = [];
+      for (const nm of next) for (const s of (nm ? nm.sides : [null, null])) {
+        const f = s && s.known ? list.find(m => left.has(m) && m.sides.some(x => x.ids[0] === s.ids[0])) : null;
+        if (f) left.delete(f); ordered.push(f || null);
+      }
+      for (const m of left) { const k = ordered.indexOf(null); if (k >= 0) ordered[k] = m; else ordered.push(m); }
+    }
+    cols.unshift({ ord: ords[i], list: ordered }); next = ordered;
+  }
+  const early = cols.filter(c => c.ord < 6), sizes = ['16강', '32강', '64강', '128강'];
+  early.forEach((c, i) => c.label = sizes[early.length - 1 - i] || `${c.ord}회전`);
+  for (const c of cols) if (c.ord >= 6) c.label = { 6: '8강', 7: '준결승', 8: '결승' }[c.ord];
+  if (by.has(0)) cols.unshift({ ord: 0, label: '조별리그', list: by.get(0).slice().sort((a, b) => a.date - b.date), flat: true });
+  return cols;
+}
+function matchBox(m) {
+  if (!m) return `<div class="bm ghost"></div>`;
+  const line = (s, o, i) => {
+    const p = s.known && s.ids.length === 1 ? pool.get(s.ids[0]) : null, nm = s.known ? esc(p ? koName(p) : s.name) : '미정';
+    let right = s.sets.map((x, k) => `${x.v}${x.tb != null && o.sets[k] && x.v < o.sets[k].v ? `<sup>${x.tb}</sup>` : ''}`).join(' ');
+    if (m.state === 'pre' && !right) right = i ? '' : (m.timeValid ? `${kDate(m.date)} ${kTime(m.date)}` : '시간 미정');
+    if (m.state === 'post' && s.winner && (m.sname === 'STATUS_WALKOVER' || m.sname === 'STATUS_RETIRED')) right += m.sname === 'STATUS_WALKOVER' ? ' 부전승' : ' 기권승';
+    return `<div class="bp${s.winner ? ' w' : ''}${s.ids.some(id => sel.includes(id)) ? ' mine' : ''}"><span title="${esc(s.name)}">${nm}</span><em>${right}</em></div>`;
+  };
+  return `<div class="bm${m.state === 'in' ? ' playing' : ''}">${line(m.sides[0], m.sides[1], 0)}${line(m.sides[1], m.sides[0], 1)}</div>`;
+}
+/* 조 편성 — 조별리그에서 서로 맞붙는 선수끼리 묶으면 그게 한 조다 (조 이름은 자료에 없어 번호로 부른다) */
+function groupsHTML(ms) {
+  const gm = ms.filter(m => !(ROUND_ORD[m.round] > 0)); if (!gm.length) return '';
+  const parent = new Map(), stat = new Map();
+  const find = x => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+  for (const m of gm) {
+    const ss = m.sides.filter(x => x.known && x.ids.length === 1);
+    for (const x of ss) { const id = x.ids[0]; if (!parent.has(id)) { parent.set(id, id); stat.set(id, { w: 0, l: 0, name: x.name }); } }
+    if (ss.length === 2) parent.set(find(ss[0].ids[0]), find(ss[1].ids[0]));
+    if (m.state === 'post' && ss.length === 2) ss.forEach((x, i) => { if (x.winner) stat.get(x.ids[0]).w++; else if (ss[1 - i].winner) stat.get(x.ids[0]).l++; });
+  }
+  const groups = new Map();
+  for (const id of parent.keys()) { const r = find(id); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(id); }
+  const played = [...stat.values()].some(x => x.w || x.l);
+  return `<div class="bk-h">조 편성${played ? '<small>승패는 조별리그 기준</small>' : ''}</div><div class="grp">` + [...groups.values()].map((ids, i) => {
+    ids.sort((a, b) => stat.get(b).w - stat.get(a).w || stat.get(a).l - stat.get(b).l || byRank(a, b));
+    return `<div class="grp-c"><div class="bk-h">${i + 1}조</div>` + ids.map(id => { const p = pool.get(id), st = stat.get(id);
+      return `<div class="bp${sel.includes(id) ? ' mine' : ''}"><span title="${esc(st.name)}">${esc(p ? koName(p) : st.name)}</span><em>${played ? `${st.w}승 ${st.l}패` : (p && p.rank ? p.rank + '위' : '')}</em></div>`; }).join('') + `</div>`;
+  }).join('') + `</div>`;
+}
+const dv = { yr: +qs.get('dy') || 0, g: '', all: false };   // 대진표 보기: 연도(0 = 알아서), 성별, 앞 라운드까지 펼칠지
+const DRAW_YEARS = Array.from({ length: 10 }, (_, i) => LIVE_YEAR - i);
+function drawHTML(e) {
+  if (!e.tid) return `<div class="dv"><div class="dv-note">이 대회는 대진표를 싣지 않았다 (단체전 · 예선전).</div></div>`;
+  const ps = selPs(), wantW = ps.length && ps.every(p => p.tour === 'W');
+  const g = dv.g && (dv.g === 'm' ? e.men : e.women) ? dv.g : (e.women && (!e.men || wantW) ? 'w' : 'm');
+  let yr = dv.yr || LIVE_YEAR, d = getDraw(e, yr, g), note = '';
+  if (!dv.yr && d === null) {     // 연도를 안 골랐고 올해 대진이 없으면 작년 것부터 보여준다
+    yr = LIVE_YEAR - 1; d = getDraw(e, yr, g);
+    note = e.end < now() ? `올해 대진표를 찾지 못해 ${yr}년 대진표를 보여준다.` : `올해 대진은 아직 안 나왔다 — 보통 대회 2~3일 전에 발표된다. 아래는 <b>작년(${yr}) 대진표</b>다.`;
+  }
+  let body, more = false;
+  if (d === 'loading') body = `<div class="dv-note">${yr}년 대진표를 불러오는 중…</div>`;
+  else if (!d) {
+    note = '';
+    body = `<div class="dv-note">${yr === LIVE_YEAR && e.end >= now() ? '올해 대진은 아직 안 나왔다 — 보통 대회 2~3일 전에 발표된다.' : `${yr}년 대진표를 찾지 못했다 — 그해 열리지 않았거나, 열린 시기가 달랐거나, 기록이 없다.`} 다른 연도를 눌러 보자.</div>`;
+  } else {
+    const cols = bracketCols(d); more = cols.some(c => !c.flat && c.list.length > 16);
+    const show = dv.all ? cols : cols.filter(c => c.flat || c.list.length <= 16);
+    const fin = d.find(m => m.round === 'Final' && m.state === 'post'), v = fin && viewOf(fin, (fin.sides.find(x => x.winner) || fin.sides[0]).ids[0]);
+    const nm = x => { const p = x.ids.length === 1 ? pool.get(x.ids[0]) : null; return esc(p ? koName(p) : x.name); };
+    body = (v && v.won ? `<div class="dv-note"><b>${yr} 우승 ${nm(v.me)}</b> · 결승 ${v.score}${resultWord(v)} vs ${nm(v.opp)}</div>` : '') + groupsHTML(d) +
+      `<div class="bk">${show.map(c => `<div class="bk-col"><div class="bk-h">${c.label}<small>${c.list.filter(Boolean).length}경기</small></div><div class="bk-ms${c.flat ? ' list' : ''}">${c.list.map(matchBox).join('')}</div></div>`).join('')}</div>`;
+  }
+  const chip = (attr, label, on) => `<button class="chip" type="button" ${attr} aria-pressed="${on}">${label}</button>`;
+  return `<div class="dv"><div class="dv-h"><b>대진표</b>${DRAW_YEARS.map(y => chip(`data-yr="${y}"`, y, y === yr)).join('')}</div>
+    <div class="dv-h">${e.men && e.women ? chip('data-g="m"', '남자', g === 'm') + chip('data-g="w"', '여자', g === 'w') : ''}${more ? chip('data-all', '1회전부터 전부', dv.all) : ''}</div>
+    ${note ? `<div class="dv-note">${note}</div>` : ''}${body}</div>`;
+}
+
+/* ───────── 상태 ───────── */
+const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let sel = (qs.get('p') || store.get('tennis.sel')).split(',').filter(Boolean);   // 고른 선수 id 들 (?p= 는 점검용)
+let pick = qs.get('ev') ? SEASON.findIndex(e => title(e) === qs.get('ev')) : -1;   // 고른 대회 (SEASON 의 순번, ?ev=대회명 으로 미리 고를 수 있다)
+let tour = 'all';
+const selPs = () => sel.map(id => pool.get(id)).filter(Boolean);
+const playsAt = (e, ps) => ps.map(p => [p, playAt(e, p)]).filter(x => x[1]);   // 고른 선수 중 이 대회에 나오는 사람
+
+/* ───────── 연간 캘린더 ───────── */
+const pct = day => day / YDAYS * 100;
+const NARROW = matchMedia('(max-width: 760px)'), HOVER = matchMedia('(hover: hover)');
+function renderTimeline() {
+  const n = now(), ps = selPs();
+  const list = SEASON.filter(e => tour === 'all' || (tour === 'A' ? e.men : e.women));
+  const mStart = Array.from({ length: 12 }, (_, m) => (Date.UTC(YEAR, m, 1) - Y0) / DAY);
+  const grid = mStart.map(d => `<div class="gl" style="left:${pct(d)}%"></div>`).join('');
+  const nd = (n - Y0) / DAY, nowLine = nd >= 0 && nd <= YDAYS ? `<div class="now" style="left:${pct(nd)}%" title="오늘"></div>` : '';
+  let html = `<div class="tl-row tl-months"><div class="tl-lab"></div><div class="tl-track">` + mStart.map((d, m) => `<span class="tl-m" style="left:${pct(d)}%">${m + 1}월</span>`).join('') + `</div></div>`;
+  let on = 0;
+  for (const [key, label] of GROUPS) {
+    const lanes = [];
+    const placed = list.filter(e => e.group === key).map(e => {
+      let i = lanes.findIndex(end => end <= e.d0);
+      if (i < 0) { i = lanes.length; lanes.push(0); }
+      lanes[i] = e.d0 + e.days; return [e, i];
+    });
+    const bh = NARROW.matches ? 20 : 14, lh = key === 'GS' ? bh + 20 : bh + 4;
+    html += `<div class="tl-row tl-group"><div class="tl-lab">${label}</div><div class="tl-track" style="height:${Math.max(1, lanes.length) * lh}px">${grid}${nowLine}` +
+      placed.map(([e, i]) => {
+        const l = pct(e.d0), w = pct(e.days), pls = playsAt(e, ps); if (pls.length) on++;
+        const cls = `${e.surf || 'U'}${e.end < n ? ' past' : ''}${ps.length ? (pls.length ? ' on' : ' dim') : ''}${pick === e.i ? ' picked' : ''}`;
+        const lab = key === 'GS' ? `<div class="bar-l" style="left:${l + w / 2}%;top:${i * lh + bh + 3}px">${esc(title(e))}</div>` : '';
+        return `<button class="bar ${cls}" data-ev="${e.i}" style="left:${l}%;width:calc(${w}% - 2px);top:${i * lh + 2}px" aria-label="${esc(title(e))}, ${e.range}, ${esc(place(e))}, ${e.label}${pls.map(([p, pl]) => ', ' + esc(koName(p)) + ' ' + esc(pl.text)).join('')}"></button>${lab}`;
+      }).join('') + `</div></div>`;
+  }
+  $('tl').innerHTML = html;
+  $('selnote').innerHTML = ps.length ? `<b>${ps.length > 3 ? '선수 ' + ps.length + '명' : ps.map(p => esc(koName(p))).join(' · ')}</b> 출전 대회 ${on}개를 진하게 표시 중 <button class="chip" type="button" data-clear>전체 해제</button>` : '';
+}
+
+/* 대회의 주요 출전 선수 — 대진이 나왔으면 그 명단, 아니면 작년 출전 */
+function fieldRows(e, count) {
+  const L = liveEv(e), F = FIELD26[e.tid] || {}, both = e.men && e.women, rows = [];
+  const nm = id => { const q = pool.get(String(id)); const t = esc(q ? koName(q) : id); return sel.includes(String(id)) ? `<b>${t}</b>` : t; };
+  for (const k of ['m', 'w']) {
+    if (!(k === 'm' ? e.men : e.women)) continue;
+    const parts = [], conf = L && L.field[k].size;
+    const ids = conf ? [...L.field[k]] : F[k] ? F[k].map(String) : null;
+    if (!conf && mandatory(e, k)) parts.push('톱랭커 의무 출전');
+    if (ids) { ids.sort(byRank); parts.push(`${conf ? '<span class="conf">대진 확정</span>' : '작년 출전'} ${ids.slice(0, count).map(nm).join(', ')}${ids.length > count ? ' 외' : ''}`); }
+    const ch = F[k + 'c'];
+    if (ch) { const q = [...pool.values()].find(x => x.name === ch); parts.push(`작년 우승 ${q ? nm(q.id) : esc(ch)}`); }
+    rows.push(`<div class="field">${both ? `<span class="fl">${k === 'm' ? '남' : '여'}</span>` : ''}${parts.length ? parts.join(' · ') : '출전 선수 정보 없음 (신설 대회이거나 단체전)'}</div>`);
+  }
+  return rows.join('');
+}
+function renderDetail() {
+  const e = SEASON[pick], host = $('detail');
+  host.hidden = !e; if (!e) return;
+  const ps = selPs().filter(p => p.tour === 'W' ? e.women : e.men), pls = new Map(playsAt(e, ps));   // 이 대회에 해당하는 투어의 선수만
+  host.innerHTML = `<button class="x" type="button" data-close aria-label="닫기">×</button>
+    <h3>${esc(title(e))}${e.ko ? `<small>${esc(e.name)}</small>` : ''}</h3>
+    <div class="meta"><b>${e.range}</b><span>${dDay(e)}</span><span>${esc(place(e))}</span><span class="tag${e.group === 'GS' ? ' gs' : ''}">${e.label}</span><span class="tag"><i class="sw ${e.surf || 'U'}"></i>${surfText(e)}</span>${e.band ? `<span>${e.band}</span>` : ''}</div>
+    ${fieldRows(e, 10)}${ps.length ? `<div class="field" style="margin-top:8px">${ps.map(p => `<b>${esc(koName(p))}</b> ${pls.has(p) ? esc(pls.get(p).text) : '<span class="muted">표시 없음</span>'}`).join(' &nbsp;·&nbsp; ')}</div>` : ''}${drawHTML(e)}`;
+}
+
+/* ───────── 선수 목록 · 고른 선수의 대회 ───────── */
+function renderPlayers() {
+  for (const t of ['A', 'W']) {
+    const top = [...pool.values()].filter(p => p.tour === t && p.rank && p.rank <= 20).sort((a, b) => a.rank - b.rank);
+    $('pg-' + t).innerHTML = top.map(p => `<button class="pb" type="button" data-p="${esc(p.id)}" aria-pressed="${sel.includes(p.id)}" title="${esc(p.name)} · ${esc(p.country)}"><i>${p.rank}</i><span>${esc(koName(p))}</span></button>`).join('')
+      || `<div class="muted">랭킹을 불러오지 못했다.</div>`;
+  }
+}
+function renderPanel() {
+  const ps = selPs(), host = $('pp');
+  host.hidden = !ps.length; if (!ps.length) return;
+  const n = now(), multi = ps.length > 1;
+  const rows = SEASON.map(e => [e, playsAt(e, ps)]).filter(x => x[1].length);
+  const lines = [];
+  for (const p of ps) {
+    const ms = matchesOf(p.id), who = multi ? `<b>${esc(koName(p))}</b> ` : '';
+    for (const v of ms.filter(v => v.m.state === 'in')) lines.push(`<div>${who}<span class="live">경기 중</span> ${v.score} vs ${oppText(v)} · ${esc(evName(v.m.ev))} ${esc(roundName(v.m))}</div>`);
+    for (const v of ms.filter(v => v.m.state === 'pre').slice(0, multi ? 1 : 3)) lines.push(`<div>${who}다음 경기 <b>${v.m.timeValid ? `${dayLabel(v.m.date) || kDate(v.m.date)} ${kTime(v.m.date)}` : kDate(v.m.date) + ' 시간 미정'}</b>${v.m.timeValid ? ` <span class="muted">${until(v.m.date)}</span>` : ''} vs ${oppText(v)} · ${esc(evName(v.m.ev))} ${esc(roundName(v.m))}</div>`);
+    const last = ms.filter(v => v.m.state === 'post').pop();
+    if (last) lines.push(`<div>${who}최근 경기 ${last.won ? '<span class="win">승</span>' : last.lost ? '<span class="loss">패</span>' : ''} ${last.score}${resultWord(last)} vs ${oppText(last)} · ${esc(evName(last.m.ev))} ${esc(roundName(last.m))}</div>`);
+  }
+  const head = multi
+    ? `<div class="pp-n">선수 ${ps.length}명<small>${ps.map(p => `${esc(koName(p))} ${tourRank(p)}`).join(' · ')}</small></div>`
+    : `<div class="pp-n">${esc(koName(ps[0]))}<small>${esc(ps[0].name)}${ps[0].country ? ' · ' + esc(ps[0].country) : ''} · ${tourRank(ps[0])}</small></div>`;
+  const badge = ([p, pl]) => `<span class="kind ${pl.kind}" title="${esc(koName(p))} ${esc(pl.text)}">${multi ? esc(koName(p)) + (pl.kind === 'in' && pl.text.includes(' · ') ? ' · ' + esc(pl.text.split(' · ')[1]) : '') : esc(pl.text)}</span>`;
+  host.innerHTML = `<div class="pp-h"><div>${head}
+      <div class="pp-s">2027 시즌 <b>${rows.length}개 대회</b>${multi ? ' — 이름 모양으로 구분:' : ' —'} <span class="kind in">대진 확정</span><span class="kind exp">출전 예상</span><span class="kind last">작년 출전</span></div></div>
+      <button class="chip" type="button" data-clear>${multi ? '전체 해제' : '선택 해제'}</button></div>
+    ${lines.length ? `<div class="pp-now">${lines.join('')}</div>` : ''}` +
+    (rows.length ? rows.map(([e, pls]) => `<div class="pr${e.big ? ' big' : ''}${e.end < n ? ' past' : ''}${pick === e.i ? ' picked' : ''}" data-ev="${e.i}">
+      <div class="pr-d">${e.range}<small>${dDay(e)}</small></div>
+      <div class="pr-n">${esc(title(e))}<small>${esc(e.city)}</small></div>
+      <div class="pr-t">${e.label}</div><div class="pr-c"><i class="sw ${e.surf || 'U'}"></i>${surfText(e)}</div>
+      <div class="kinds">${pls.map(badge).join('')}</div></div>`).join('')
+      : `<div class="empty">표시할 대회가 없다 — 의무 출전 순위 밖이고 작년 출전 기록도 없다.</div>`);
+}
+function renderDock() {
+  const ps = selPs(), host = $('dock');
+  host.hidden = !ps.length; document.body.classList.toggle('docked', ps.length > 0);
+  if (!ps.length) return;
+  const n = SEASON.filter(e => playsAt(e, ps).length).length;
+  host.innerHTML = `<div class="dock-t"><b>${ps.map(p => esc(koName(p))).join(' · ')}</b>출전 대회 ${n}개</div><button type="button" data-go="tl-scroll">캘린더</button><button type="button" data-go="pp">목록</button><button type="button" class="q" data-clear aria-label="선택 해제">해제</button>`;
+}
+function render() {
+  renderTimeline(); renderDetail(); renderPlayers(); renderPanel(); renderDock();
+  $('upd').textContent = loadedAt ? `${kTime(loadedAt)} 갱신${rankDate ? ` · 랭킹 ${kDate(new Date(rankDate))} 기준` : ''}` : '불러오는 중…';
+  $('alert').innerHTML = loadError ? `<div class="alert">실시간 데이터(${esc(loadError)})를 불러오지 못했다. 시즌 일정과 작년 출전 기록은 그대로 볼 수 있다.</div>` : '';
+}
+
+/* ───────── 조작 ───────── */
+const tourBtns = [['all', '전체'], ['A', 'ATP'], ['W', 'WTA']].map(([v, label]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label; b.setAttribute('aria-pressed', v === tour);
+  b.onclick = () => { tour = v; tourBtns.forEach(x => x.b.setAttribute('aria-pressed', x.v === v)); renderTimeline(); };
+  $('f-tour').appendChild(b); return { v, b };
+});
+function choosePlayer(id) { sel = sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]; store.set('tennis.sel', sel.join(',')); render(); }
+function chooseEvent(i, reveal) {
+  pick = pick === i && !reveal ? -1 : i; dv.yr = 0; dv.g = ''; dv.all = false; render();
+  if (pick < 0) return;
+  const bar = $('tl').querySelector(`.bar[data-ev="${pick}"]`);
+  if (reveal) { $('tl-scroll').scrollIntoView({ block: 'start', behavior: 'smooth' }); if (bar) { const sc = $('tl-scroll'); sc.scrollLeft += bar.getBoundingClientRect().left + bar.offsetWidth / 2 - (sc.getBoundingClientRect().left + sc.clientWidth / 2); } }
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.closest('[data-clear]')) { sel = []; store.set('tennis.sel', ''); render(); return; }
+  if (t.closest('[data-close]')) { pick = -1; render(); return; }
+  const yb = t.closest('[data-yr]'); if (yb) { dv.yr = +yb.dataset.yr; renderDetail(); return; }
+  const gb = t.closest('[data-g]'); if (gb) { dv.g = gb.dataset.g; renderDetail(); return; }
+  if (t.closest('[data-all]')) { dv.all = !dv.all; renderDetail(); return; }
+  const go = t.closest('[data-go]'); if (go) { $(go.dataset.go).scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  const pb = t.closest('.pb'), pr = t.closest('.pr'), track = t.closest('.tl-group .tl-track');
+  let bar = t.closest('.bar');
+  if (!bar && track) {   // 손가락은 막대보다 굵다 — 12px 안에서 가장 가까운 막대
+    let best = 12;
+    for (const b of track.querySelectorAll('.bar')) {
+      const r = b.getBoundingClientRect(), dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom), d = Math.hypot(dx, dy);
+      if (d < best) { best = d; bar = b; }
+    }
+  }
+  if (pb) choosePlayer(pb.dataset.p);
+  else if (bar) chooseEvent(+bar.dataset.ev, false);
+  else if (pr) chooseEvent(+pr.dataset.ev, true);
+});
+// 목록 줄에 올리면 캘린더의 그 막대가 도드라진다
+$('pp').addEventListener('mouseover', e => { const r = e.target.closest('.pr'); $('tl').querySelectorAll('.bar.hot').forEach(b => b.classList.remove('hot')); if (r) { const b = $('tl').querySelector(`.bar[data-ev="${r.dataset.ev}"]`); if (b) b.classList.add('hot'); } });
+$('pp').addEventListener('mouseleave', () => $('tl').querySelectorAll('.bar.hot').forEach(b => b.classList.remove('hot')));
+
+const tip = $('tip');
+function showTip(bar, x, y) {
+  if (!HOVER.matches) return;
+  const e = SEASON[+bar.dataset.ev], pls = playsAt(e, selPs()), F = FIELD26[e.tid] || {}, L = liveEv(e);
+  const names = k => { const ids = L && L.field[k].size ? [...L.field[k]] : (F[k] || []).map(String); return ids.sort(byRank).slice(0, 4).map(id => { const q = pool.get(id); return q ? koName(q) : ''; }).filter(Boolean).join(', '); };
+  const who = [e.men && names('m'), e.women && names('w')].filter(Boolean).join(' / ');
+  tip.innerHTML = `<b>${esc(title(e))}</b><span>${e.range} · ${dDay(e)}</span><span>${esc(place(e))} · ${e.label} · ${surfText(e)}</span>${who ? `<span>주요 선수: ${esc(who)}</span>` : ''}${pls.map(([p, pl]) => `<span><b style="display:inline">${esc(koName(p))}</b> ${esc(pl.text)}</span>`).join('')}`;
+  tip.style.display = 'block';
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(x + 12, innerWidth - r.width - 8)) + 'px';
+  tip.style.top = (y + 16 + r.height > innerHeight ? y - r.height - 10 : y + 16) + 'px';
+}
+$('tl').addEventListener('mousemove', e => { const b = e.target.closest('.bar'); b ? showTip(b, e.clientX, e.clientY) : tip.style.display = 'none'; });
+$('tl').addEventListener('mouseleave', () => tip.style.display = 'none');
+$('tl').addEventListener('focusin', e => { const b = e.target.closest('.bar'); if (b) { const r = b.getBoundingClientRect(); showTip(b, r.left, r.bottom); } });
+$('tl').addEventListener('focusout', () => tip.style.display = 'none');
+
+/* ───────── 불러오기 · 자동 갱신 ───────── */
+let timer = null, ranksLoaded = false;
+async function refresh() {
+  clearTimeout(timer); $('upd').textContent = '불러오는 중…';
+  const errs = [];
+  if (!ranksLoaded) { try { await loadRankings(); ranksLoaded = true; } catch (e) { errs.push('랭킹'); } }
+  try { await loadBoards(); } catch (e) { errs.push('대진'); }
+  loadError = errs.join(' · '); loadedAt = new Date();
+  render();
+  if (FIXED_NOW) return;
+  // 고른 선수의 경기가 진행 중이거나 1시간 안이면 2분마다, 아니면 10분마다
+  const hot = sel.some(id => matchesOf(id).some(v => v.m.state === 'in' || (v.m.state === 'pre' && v.m.timeValid && Math.abs(v.m.date - now()) < 3600000)));
+  timer = setTimeout(() => { if (!document.hidden) refresh(); }, hot ? 120000 : 600000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedAt && Date.now() - loadedAt > 120000) refresh(); });
+$('refresh').onclick = refresh;
+// 안드로이드 앱 버전 — android/app/build.gradle.kts 가 이 줄을 읽어 versionName 으로 삼는다. 앱은 이 페이지를 불러오기만 하므로 껍데기를 고칠 때만 올린다.
+const APP_VERSION = '1.0';
+$('apk').href = `tennis-${APP_VERSION}.apk`;
+// APK 는 홈페이지에만 놓여 있다 — 앱 안(UA 에 TennisCalendarApp)이나 파일로 열었을 때는 링크를 감춘다
+if (location.protocol === 'https:' && !/TennisCalendarApp/.test(navigator.userAgent)) $('web').hidden = false;
+render(); refresh();
+// 좁은 화면에서는 캘린더를 다음 대회 근처로 미리 밀어 둔다
+(() => { const sc = $('tl-scroll'), next = SEASON.find(e => e.end >= now()); if (next && sc.scrollWidth > sc.clientWidth) { const tr = sc.querySelector('.tl-track'); sc.scrollLeft = Math.max(0, tr.getBoundingClientRect().left - sc.getBoundingClientRect().left + tr.offsetWidth * pct(next.d0) / 100 - 40); } })();
+NARROW.addEventListener('change', renderTimeline);
+</script>
+</body>
+</html>

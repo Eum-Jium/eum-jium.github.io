@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0f1115">
-<title>튜너 — 기타 · 트럼펫</title>
+<title>튜너 — 기타 · 바이올린 · 첼로 · 트럼펫</title>
 <meta name="description" content="소리를 내면 음을 알려주는 튜너. 설치 없이 바로 쓸 수 있어요.">
-<meta property="og:title" content="튜너 — 기타 · 트럼펫">
+<meta property="og:title" content="튜너 — 기타 · 바이올린 · 첼로 · 트럼펫">
 <meta property="og:description" content="소리를 내면 음을 알려주는 튜너. 설치 없이 바로 쓸 수 있어요.">
 <meta property="og:type" content="website">
 <style>
@@ -47,8 +47,8 @@
   h1 small { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--dim); font-variant-numeric: tabular-nums; }
   .ref { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
 
-  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--panel); border-radius: 14px; }
-  .modes button { border: 0; background: transparent; border-radius: 10px; padding: 11px 4px; font-size: 16px; white-space: nowrap; font-weight: 600; color: var(--dim); }
+  .modes { display: flex; gap: 2px; padding: 4px; background: var(--panel); border-radius: 14px; }
+  .modes button { border: 0; background: transparent; border-radius: 10px; flex: 1 1 auto; padding: 11px 6px; font-size: clamp(14px, 4vw, 16px); white-space: nowrap; font-weight: 600; color: var(--dim); }
   .modes button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 
   /* ── 게이지 ── */
@@ -154,6 +154,8 @@
 
   <div class="modes" id="modes" role="group" aria-label="악기">
     <button data-id="guitar">기타</button>
+    <button data-id="violin">바이올린</button>
+    <button data-id="cello">첼로</button>
     <button data-id="trumpet">트럼펫</button>
     <button data-id="relative">상대조율</button>
   </div>
@@ -377,12 +379,16 @@ function midiToFreq(midi, a4) { return a4 * Math.pow(2, (midi - 69) / 12); }
 
 // 버전은 여기 한 곳에만 적는다. 화면 표시와 APK 링크가 이 값을 쓰고,
 // 안드로이드 빌드(android/app/build.gradle.kts)도 이 줄을 읽어 versionName 으로 삼는다.
-const VERSION = '0.4';
+const VERSION = '0.5';
 
 // targets: 소리 나는 음(실음)의 미디 번호.
 // strict: 맞출 음이 정해진 악기 — 가장 가까운 줄을 기준으로 안내한다.
 const MODES = [
   { id: 'guitar', targets: [40, 45, 50, 55, 59, 64], strict: true,     // E2 A2 D3 G3 B3 E4
+    low: '줄을 조이세요', high: '줄을 푸세요' },
+  { id: 'violin', targets: [55, 62, 69, 76], strict: true,             // G3 D4 A4 E5
+    low: '줄을 조이세요', high: '줄을 푸세요' },
+  { id: 'cello', targets: [36, 43, 50, 57], strict: true,              // C2 G2 D3 A3
     low: '줄을 조이세요', high: '줄을 푸세요' },
   { id: 'trumpet', targets: [65, 70], strict: false,                   // 실음 F4 · B♭4 = 기보 G4 · C5
     low: '튜닝 슬라이드를 넣으세요', high: '튜닝 슬라이드를 빼세요' },
@@ -394,7 +400,7 @@ const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 // 반음 12개의 적는 법 [음이름 번호, 변화표]. 금관은 E♭·A♭·B♭ 로 읽는다.
 const SHARPS = [[0, ''], [0, '♯'], [1, ''], [1, '♯'], [2, ''], [3, ''], [3, '♯'], [4, ''], [4, '♯'], [5, ''], [5, '♯'], [6, '']];
 const MIXED  = [[0, ''], [0, '♯'], [1, ''], [2, '♭'], [2, ''], [3, ''], [3, '♯'], [4, ''], [5, '♭'], [5, ''], [6, '♭'], [6, '']];
-const SPELL = { guitar: SHARPS, trumpet: MIXED, relative: MIXED };
+const SPELL = { guitar: SHARPS, violin: MIXED, cello: MIXED, trumpet: MIXED, relative: MIXED };
 
 const IN_TUNE = 5;        // ±센트
 const RMS_GATE = 0.004;   // 이보다 작으면 소리 없음으로 본다 (약 −48 dBFS)

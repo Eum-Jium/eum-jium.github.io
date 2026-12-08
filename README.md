@@ -9,8 +9,8 @@
   프로젝트 페이지를 이력째 이 저장소로 옮기고 그 리포는 지웠다. 앱스토어·플레이 콘솔 링크는 바뀌지 않는다.
 - `AI-seminar/` — 2026-12-06 꿈이있는교회 특강 「AI : 존재인가 도구인가?」 발표 화면. 주소는 `https://eum-jium.github.io/AI-seminar/`.
   `config.js` 의 `prefill`·`sheet` 두 줄을 채우면 청중 휴대폰이 발표 화면을 따라오고 답을 보낼 수 있다. 비워 두면 혼자 넘기는 화면으로만 열린다.
-- `tuner/` — 기타 · 트럼펫 튜너. 주소는 `https://eum-jium.github.io/tuner/`. 열면 바로 돌아가는 웹 버전(`index.html`)과
-  안드로이드 설치 파일(`tuner-0.4.apk`, 정식 서명)이 있다. 둘 다 `mystudio/instrument-tuner` 에서 만든 것의 사본이다 —
+- `tuner/` — 기타 · 바이올린 · 첼로 · 트럼펫 튜너. 주소는 `https://eum-jium.github.io/tuner/`. 열면 바로 돌아가는 웹 버전(`index.html`)과
+  안드로이드 설치 파일(`tuner-0.5.apk`, 정식 서명)이 있다. 둘 다 `mystudio/instrument-tuner` 에서 만든 것의 사본이다 —
   여기서 고치지 말고 거기서 고쳐 다시 복사한다.
 - `tennis/` — 테니스 시즌 캘린더. 주소는 `https://eum-jium.github.io/tennis/`. 연간 대회 일정과 남녀 1~20위 선수의 출전 대회 · 대진표를 보는 웹 페이지(`index.html`)와
   안드로이드 설치 파일(`tennis-1.0.apk`, 정식 서명)이 있다. 둘 다 `mystudio/tennis-schedule` 에서 만든 것의 사본이다 —

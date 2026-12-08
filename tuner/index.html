@@ -116,6 +116,18 @@
   .strings button.on { border-color: var(--warn); color: var(--warn); }
   .is-ok .strings button.on { border-color: var(--ok); color: var(--ok); background: rgba(61, 220, 132, 0.1); }
 
+  /* ── 트럼펫 밸브 · 악기별 한마디 ── */
+  .tp { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .valves { display: flex; gap: 14px; }
+  .valves i {
+    width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line);
+    display: grid; place-items: center; font-style: normal; font-weight: 600; font-size: 15px; color: var(--dim);
+    transition: background .1s, color .1s, border-color .1s;
+  }
+  .valves i.down { background: var(--text); border-color: var(--text); color: var(--bg); }
+  .tp p { margin: 0; min-height: 3em; font-size: 14px; line-height: 1.5; color: var(--dim); word-break: keep-all; }
+  .tip { margin: 0; text-align: center; font-size: 13px; line-height: 1.5; color: var(--dim); word-break: keep-all; }
+
   /* ── 상대조율 ── */
   .rel { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
   .rel p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--dim); word-break: keep-all; }
@@ -156,8 +168,8 @@
     <button data-id="guitar">기타</button>
     <button data-id="violin">바이올린</button>
     <button data-id="cello">첼로</button>
-    <button data-id="trumpet">트럼펫</button>
     <button data-id="relative">상대조율</button>
+    <button data-id="trumpet">트럼펫</button>
   </div>
 
   <div class="gauge">
@@ -186,7 +198,13 @@
     <button id="stop">마이크 끄기</button>
   </div>
 
+  <div class="tp" id="tp" hidden>
+    <div class="valves" id="valves" aria-hidden="true"><i>1</i><i>2</i><i>3</i></div>
+    <p id="tpNote"></p>
+  </div>
+
   <div class="strings" id="strings"></div>
+  <p class="tip" id="tip"></p>
 
   <div class="rel" id="rel" hidden>
     <p id="relInfo"></p>
@@ -379,23 +397,39 @@ function midiToFreq(midi, a4) { return a4 * Math.pow(2, (midi - 69) / 12); }
 
 // 버전은 여기 한 곳에만 적는다. 화면 표시와 APK 링크가 이 값을 쓰고,
 // 안드로이드 빌드(android/app/build.gradle.kts)도 이 줄을 읽어 versionName 으로 삼는다.
-const VERSION = '0.5';
+const VERSION = '0.6';
 
 // targets: 소리 나는 음(실음)의 미디 번호.
-// strict: 맞출 음이 정해진 악기 — 가장 가까운 줄을 기준으로 안내한다.
+// strict: 맞출 음이 정해진 줄 악기 — 가장 가까운 줄을 기준으로 안내한다.
+// 나머지는 악기마다 다른 점: fret12(12프렛으로 음정 점검) · fine(미세조정 나사와 줄감개) · valves(운지).
 const MODES = [
-  { id: 'guitar', targets: [40, 45, 50, 55, 59, 64], strict: true,     // E2 A2 D3 G3 B3 E4
-    low: '줄을 조이세요', high: '줄을 푸세요' },
-  { id: 'violin', targets: [55, 62, 69, 76], strict: true,             // G3 D4 A4 E5
-    low: '줄을 조이세요', high: '줄을 푸세요' },
-  { id: 'cello', targets: [36, 43, 50, 57], strict: true,              // C2 G2 D3 A3
-    low: '줄을 조이세요', high: '줄을 푸세요' },
-  { id: 'trumpet', targets: [65, 70], strict: false,                   // 실음 F4 · B♭4 = 기보 G4 · C5
-    low: '튜닝 슬라이드를 넣으세요', high: '튜닝 슬라이드를 빼세요' },
+  { id: 'guitar', targets: [40, 45, 50, 55, 59, 64], strict: true, fret12: true },   // E2 A2 D3 G3 B3 E4
+  { id: 'violin', targets: [55, 62, 69, 76], strict: true, fine: true },             // G3 D4 A4 E5
+  { id: 'cello', targets: [36, 43, 50, 57], strict: true, fine: true },              // C2 G2 D3 A3
   // 상대조율 — 정해진 음 없이, 다른 악기에서 잡은 기준(settings.relA4)에 맞춘다
-  { id: 'relative', targets: [], strict: false,
-    low: '음을 올리세요', high: '음을 내리세요' },
+  { id: 'relative', targets: [], strict: false },
+  // 트럼펫은 조율할 게 메인 슬라이드 하나뿐이다. targets 는 그걸 맞출 때 부는 기준음
+  // (실음 F4 · B♭4 = 기보 G4 · C5)이고, 나머지 음은 불면서 입술로 맞추는 '음정 확인'이다.
+  { id: 'trumpet', targets: [65, 70], strict: false, valves: true },
 ];
+// B♭ 트럼펫 운지 — 기보 F♯3(미디 54)부터 C6(84)까지. '13' 은 1·3번 밸브, '' 는 개방.
+const VALVE_LOW = 54;
+const VALVES = ['123', '13', '23', '12', '1', '2', '',     // F♯3 ~ C4
+                '123', '13', '23', '12', '1', '2', '',     // C♯4 ~ G4
+                '23', '12', '1', '2', '',                  // G♯4 ~ C5
+                '12', '1', '2', '',                        // C♯5 ~ E5
+                '1', '2', '',                              // F5 ~ G5
+                '23', '12', '1', '2', ''];                 // G♯5 ~ C6
+// 악기 구조 때문에 원래 음정이 치우치는 음 (기보 미디 번호)
+const TENDENCY = {
+  54: '원래 많이 높게 나는 운지예요. 3번 슬라이드를 빼서 맞춰요',
+  61: '원래 많이 높게 나는 운지예요. 3번 슬라이드를 빼서 맞춰요',
+  55: '원래 높게 나는 운지예요. 3번 슬라이드를 조금 빼요',
+  62: '원래 높게 나는 운지예요. 3번 슬라이드를 조금 빼요',
+  74: '원래 조금 낮게 나는 음이에요. 입술로 살짝 올려요',
+  75: '원래 조금 낮게 나는 음이에요. 입술로 살짝 올려요',
+  76: '원래 조금 낮게 나는 음이에요. 입술로 살짝 올려요',
+};
 const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 // 반음 12개의 적는 법 [음이름 번호, 변화표]. 금관은 E♭·A♭·B♭ 로 읽는다.
 const SHARPS = [[0, ''], [0, '♯'], [1, ''], [1, '♯'], [2, ''], [3, ''], [3, '♯'], [4, ''], [4, '♯'], [5, ''], [5, '♯'], [6, '']];
@@ -403,6 +437,7 @@ const MIXED  = [[0, ''], [0, '♯'], [1, ''], [2, '♭'], [2, ''], [3, ''], [3, 
 const SPELL = { guitar: SHARPS, violin: MIXED, cello: MIXED, trumpet: MIXED, relative: MIXED };
 
 const IN_TUNE = 5;        // ±센트
+const FINE_RANGE = 30;    // 이 안이면 미세조정 나사로, 넘으면 줄감개로 (바이올린·첼로)
 const RMS_GATE = 0.004;   // 이보다 작으면 소리 없음으로 본다 (약 −48 dBFS)
 const CLARITY = 0.8;      // NSDF 봉우리 높이 — 잡음은 0.5 를 넘기 어렵다
 const HOLD_MS = 1500;     // 소리가 끊긴 뒤 마지막 값을 흐리게 남겨 두는 시간
@@ -623,39 +658,77 @@ function frame(now) {
 // ── 그리기 ────────────────────────────────────────────
 let drawn = { cls: '', note: undefined, textAt: 0 };
 
-function nearestTarget(midi) {
-  const s = mode().targets;
-  if (!s.length) return -1;
+// 지금 나는 음이 어느 줄(목표)에 해당하는가.
+//   i      가장 가까운 줄
+//   off    그 줄까지 남은 반음 (줄 악기만; +면 올려야 한다)
+//   fret12 그 줄의 12프렛 음(한 옥타브 위)이다 — 기타의 음정 점검
+function matchTarget(midi) {
+  const md = mode(), s = md.targets;
+  if (midi === null || !s.length) return { i: -1, off: 0, fret12: false };
+  if (md.fret12 && !s.includes(midi)) {
+    const j = s.indexOf(midi - 12);
+    if (j >= 0) return { i: j, off: 0, fret12: true };
+  }
   let best = 0;
   for (let i = 1; i < s.length; i++) {
     if (Math.abs(s[i] - midi) < Math.abs(s[best] - midi)) best = i;
   }
-  return best;
+  return { i: best, off: md.strict ? s[best] - midi : 0, fret12: false };
 }
 
 function statusText(state, tune) {
   if (!running) return '마이크를 켜고 악기 소리를 내 보세요';
   if (state === 'idle') return '듣는 중… 한 음을 길게 내 보세요';
-  const md = mode();
-  let prefix = '';
+  const md = mode(), t = matchTarget(shownNote), c = Math.abs(Math.round(smooth));
   if (md.strict) {
-    const i = nearestTarget(shownNote), num = md.targets.length - i, d = md.targets[i] - shownNote;
-    if (d !== 0) return `${num}번 줄 ${noteLabel(md.targets[i])} 까지 ${Math.abs(d)}반음 ${d > 0 ? '조이세요' : '푸세요'}`;
-    prefix = `${num}번 줄 · `;
+    const num = md.targets.length - t.i;
+    if (t.fret12) {
+      return `${num}번 줄 12프렛 · ` + (tune === 'ok' ? '개방현과 잘 맞아요' :
+        tune === 'flat' ? `${c}센트 낮아요` : `${c}센트 높아요 · 줄 높이나 새들을 볼 때예요`);
+    }
+    if (t.off !== 0) {
+      return `${num}번 줄 ${noteLabel(md.targets[t.i])} 까지 ${Math.abs(t.off)}반음 · ` +
+        (md.fine ? '줄감개로 ' : '') + (t.off > 0 ? '조이세요' : '푸세요');
+    }
+    const prefix = `${num}번 줄 · `;
+    if (tune === 'ok') return prefix + '정확해요';
+    if (md.fine) {
+      const tool = c <= FINE_RANGE ? '미세조정 나사' : '줄감개';
+      return prefix + (tune === 'flat' ? `낮아요 · ${tool}를 조이세요` : `높아요 · ${tool}를 푸세요`);
+    }
+    // 기타는 줄감개의 유격 때문에 내려오면서 맞추면 금방 풀린다
+    return prefix + (tune === 'flat' ? '낮아요 · 줄을 조이세요' : '높아요 · 풀었다가 다시 조이며 맞추세요');
   }
-  return prefix + (tune === 'ok' ? '정확해요' : tune === 'flat' ? `낮아요 · ${md.low}` : `높아요 · ${md.high}`);
+  if (tune === 'ok') return '정확해요';
+  if (md.valves) {
+    // 메인 슬라이드는 기준음을 불 때만 건드린다. 다른 음에서 움직이면 악기 전체가 틀어진다.
+    if (md.targets.includes(shownNote)) return tune === 'flat' ? '낮아요 · 메인 슬라이드를 넣으세요' : '높아요 · 메인 슬라이드를 빼세요';
+    // 원래 치우치는 음은 밸브 아래에 맞추는 법이 따로 나온다 — 여기서 다른 말을 하지 않는다
+    if (TENDENCY[shownNote + 2]) return tune === 'flat' ? '낮아요' : '높아요';
+    return tune === 'flat' ? '낮아요 · 입술로 올려 보세요' : '높아요 · 입술로 내려 보세요';
+  }
+  return tune === 'flat' ? '낮아요 · 음을 올리세요' : '높아요 · 음을 내리세요';
+}
+
+function renderValves() {
+  const written = shownNote === null ? null : shownNote + 2;     // 운지는 늘 기보음 기준
+  const f = written !== null && written >= VALVE_LOW && written < VALVE_LOW + VALVES.length ? VALVES[written - VALVE_LOW] : null;
+  [...$('valves').children].forEach((el, i) => el.classList.toggle('down', f !== null && f.includes(String(i + 1))));
+  $('tpNote').textContent =
+    shownNote === null ? '소리를 내면 누를 밸브를 보여줘요' :
+    f === null ? '트럼펫 음역 밖의 음이에요' :
+    (f === '' ? '아무것도 누르지 않아요' : f.split('').join(' · ') + '번을 눌러요') +
+      (TENDENCY[written] ? ' — ' + TENDENCY[written] : '');
 }
 
 function render(now, state, force) {
   const cents = state === 'idle' ? 0 : Math.max(-50, Math.min(50, smooth));
   $('needle').setAttribute('transform', `rotate(${(cents / 50 * SWEEP).toFixed(2)} ${CX} ${CY})`);
 
-  const md = mode();
-  const near = shownNote === null ? -1 : nearestTarget(shownNote);
+  const md = mode(), t = matchTarget(shownNote);
   // 줄 악기에서 다른 음이 나고 있으면 그 음이 정확해도 '맞음'이 아니다
-  const off = near >= 0 && md.strict ? md.targets[near] - shownNote : 0;
   const tune = state === 'idle' ? '' :
-    off > 0 ? 'flat' : off < 0 ? 'sharp' :
+    t.off > 0 ? 'flat' : t.off < 0 ? 'sharp' :
     Math.abs(smooth) <= IN_TUNE ? 'ok' : smooth < 0 ? 'flat' : 'sharp';
   const cls = `app is-${state}${tune ? ' is-' + tune : ''}`;
   const changed = force || cls !== drawn.cls || shownNote !== drawn.note;
@@ -669,9 +742,10 @@ function render(now, state, force) {
     $('noteOct').textContent = n.oct;
     $('concert').textContent = shownNote === null ? '—' : noteLabel(shownNote);
     [...$('strings').children].forEach((el, i) => {
-      el.classList.toggle('on', i === near && md.targets[i] === shownNote);
-      el.classList.toggle('near', i === near && md.strict && md.targets[i] !== shownNote);
+      el.classList.toggle('on', i === t.i && t.off === 0 && (t.fret12 || md.targets[i] === shownNote));
+      el.classList.toggle('near', i === t.i && t.off !== 0);
     });
+    if (md.valves) renderValves();
   }
 
   // 숫자는 초당 열 번쯤만 바꾼다 — 매 프레임 바꾸면 읽을 수 없다
@@ -768,6 +842,14 @@ function renderSettings() {
     return `<button data-midi="${m}" aria-label="${label} ${sub} 듣기">${label}<small>${sub}</small></button>`;
   }).join('');
   $('strings').hidden = t.length === 0;
+  $('tp').hidden = !md.valves;
+  const tip =
+    md.id === 'guitar' ? '개방현을 맞춘 뒤 같은 줄 12프렛을 눌러 보면 음정이 틀어졌는지 알 수 있어요' :
+    md.id === 'violin' ? 'A줄(2번)부터 맞추고 D · G · E 순서로. 조금 틀리면 미세조정 나사, 많이 틀리면 줄감개로 맞춰요' :
+    md.id === 'cello' ? 'A줄(1번)부터 맞추고 D · G · C 순서로. 조금 틀리면 미세조정 나사, 많이 틀리면 줄감개로 맞춰요' :
+    md.valves ? `기준음 ${noteLabel(70 + transpose())} 를 불어 메인 슬라이드를 맞춘 뒤, 다른 음은 길게 불며 입술로 맞춰요` : '';
+  $('tip').textContent = tip;
+  $('tip').hidden = !tip;
   renderRel();
   render(performance.now(), shownNote === null ? 'idle' : 'held', true);
 }

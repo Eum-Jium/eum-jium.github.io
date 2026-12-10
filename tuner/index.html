@@ -397,7 +397,7 @@ function midiToFreq(midi, a4) { return a4 * Math.pow(2, (midi - 69) / 12); }
 
 // 버전은 여기 한 곳에만 적는다. 화면 표시와 APK 링크가 이 값을 쓰고,
 // 안드로이드 빌드(android/app/build.gradle.kts)도 이 줄을 읽어 versionName 으로 삼는다.
-const VERSION = '0.6';
+const VERSION = '0.7';
 
 // targets: 소리 나는 음(실음)의 미디 번호.
 // strict: 맞출 음이 정해진 줄 악기 — 가장 가까운 줄을 기준으로 안내한다.
@@ -890,8 +890,9 @@ $('a4up').addEventListener('click', () => stepA4(1));
 $('version').textContent = VERSION + 'v';
 $('apk').href = `tuner-${VERSION}.apk`;
 renderSettings();
-// APK 는 홈페이지에만 놓여 있다 — 앱 안(appassets…)이나 파일로 열었을 때는 링크를 감춘다
-if (location.protocol === 'https:' && location.hostname !== 'appassets.androidplatform.net') $('web').hidden = false;
+// APK 는 홈페이지에만 놓여 있다 — 앱(안드로이드·iOS) 안이나 파일로 열었을 때는 링크를 감춘다.
+// 앱스토어 판에 '안드로이드 앱 받기'가 보이면 심사에서 거절되므로, 아는 곳에서만 보이게 한다.
+if (location.hostname.endsWith('.github.io')) $('web').hidden = false;
 if (new URLSearchParams(location.search).has('sim')) start();
 })();
 </script>

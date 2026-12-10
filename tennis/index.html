@@ -492,6 +492,7 @@ function parseBoard(json, evMap, cMap) {
                   state: st.state || 'pre', sname: st.name || '', round: (c.round && c.round.displayName) || '',
                   court: (c.venue && c.venue.court) || '', sides: (c.competitors || []).map(side) };
       if (m.sides.length !== 2) continue;
+      if (m.sname === 'STATUS_FINAL') { const [a, b] = m.sides.map(x => x.sets); while (a.length > 2 && a.length === b.length && !a[a.length - 1].v && !b[b.length - 1].v) { a.pop(); b.pop(); } }   // 끝난 경기 뒤에 붙은 빈 세트(0-0)
       cMap.set(c.id, m);
       if (!/singles/.test(m.slug)) continue;
       const k = m.slug.startsWith('womens') ? 'w' : 'm';
@@ -562,41 +563,97 @@ function playAt(e, p) {
 
 /* ───────── 대진표 ─────────
    올해 대진이 나왔으면 그것, 아니면 작년(2026) 같은 대회의 대진표를 그 대회 날짜로 불러온다. */
-const ALIAS26 = { 941: '306' };
+/* 대회 번호가 해에 따라 달랐던 곳 — [지금 번호, 옛 번호, 첫 해, 끝 해, 성별(없으면 남녀 모두)] */
+const OLD_TID = [[941, 306, 2018, 2026], [970, 406, 2018, 2019], [970, 610, 2020, 2020, 'w'], [925, 215, 2018, 2020, 'w'], [925, 30, 2018, 2020, 'm'], [611, 766, 2021, 2021, 'w'],
+  [25, 208, 2018, 2022, 'w'], [711, 410, 2018, 2020], [713, 412, 2018, 2021], [524, 378, 2018, 2018], [524, 1032, 2024, 2024], [942, 350, 2018, 2021], [866, 394, 2018, 2021],
+  [1002, 782, 2021, 2021], [888, 416, 2018, 2021], [421, 46, 2018, 2021, 'm'], [718, 417, 2018, 2021], [811, 399, 2018, 2019], [959, 418, 2018, 2019]];
+const oldTid = (tid, yr, g) => { const a = OLD_TID.find(a => a[0] === +tid && yr >= a[2] && yr <= a[3] && (!a[4] || a[4] === g)); return a ? a[1] : tid; };
 const ROUND_ORD = { 'Round 1': 1, 'Round 2': 2, 'Round 3': 3, 'Round 4': 4, 'Round of 16': 5, 'Quarterfinal': 6, 'Quarterfinals': 6, 'Semifinal': 7, 'Semifinals': 7, 'Final': 8 };
 const drawCache = new Map();
 function mainDraw(list, E, g) {
   const seen = new Set();   // 같은 경기가 두 번 들어 있는 해가 있어(2022 등) 라운드+선수 조합으로 한 번만 남긴다
+  const slug = g === 'w' ? 'womens-singles' : 'mens-singles';
   const out = list.filter(m => {
-    if (m.ev !== E || m.slug !== (g === 'w' ? 'womens-singles' : 'mens-singles')) return false;
+    if (m.ev !== E || m.slug !== slug) return false;
     if (!ROUND_ORD[m.round] && !isGroup(m)) return false;      // 예선, 라운드 이름 없는 떠돌이 경기는 뺀다
     const k = m.round + '|' + m.sides.map(x => x.ids[0]).sort().join('-'); if (seen.has(k)) return false; seen.add(k); return true;
   });
-  // 1회전부터 치르는 토너먼트에는 조별리그가 없다 — 그런데 "Group Stage" 가 붙어 있으면 예선 1회전을 잘못 적은 것이다(2024 호주오픈 남자)
-  return out.some(m => ROUND_ORD[m.round] <= 4) ? out.filter(m => !isGroup(m)) : out;
+  // 조별리그와 1~4회전이 한 대회에 같이 있을 수는 없다 — 원자료가 섞어 적은 것이다.
+  //  · 1~4회전이 잔뜩 있으면 진짜 토너먼트고, "Group Stage" 는 예선 1회전을 잘못 적은 것 (2024 호주오픈 남자)
+  //  · 한두 경기뿐이면 조별리그 대회에 끼어든 떠돌이 경기 (2018·2019 WTA 파이널스)
+  const early = out.filter(m => ROUND_ORD[m.round] >= 1 && ROUND_ORD[m.round] <= 4);
+  if (early.length >= 8) return out.filter(m => !isGroup(m));
+  //  · 조별리그에 라운드 이름을 아예 안 적은 해도 있다 (2018·2019 WTA 파이널스) — 준결승은 있는데 앞 라운드가 없고 이름 없는 경기가 여럿이면 그게 조별리그다
+  if (!out.some(isGroup) && out.some(m => ROUND_ORD[m.round] === 7)) {
+    const bare = list.filter(m => m.ev === E && m.slug === slug && !m.round && m.sides.every(x => x.known));
+    if (bare.length >= 6) return [...bare.map(m => ({ ...m, round: 'Group Stage' })), ...out.filter(m => !early.includes(m))];
+  }
+  return out.some(isGroup) ? out.filter(m => !early.includes(m)) : out;
 }
 function getDraw(e, yr, g) {   // → 경기 배열 | 'loading' | null(없음)
   if (!e.tid) return null;
-  const mid = ymd(new Date(+e.start + e.days * DAY / 2));
   if (yr === LIVE_YEAR) {
     const L = liveEv(e); if (L && L.field[g].size) return mainDraw(comps, L, g);
     if (e.start - now() > 4 * DAY) return null;          // 아직 대진이 나올 때가 아니다
   }
   const key = `${e.tid}|${yr}|${g}`; if (drawCache.has(key)) return drawCache.get(key);
-  // 지난 해는 작년 대회의 한가운데 날짜(월·일)를 그 해로 옮겨 찾고, 없으면 앞뒤 3주를 훑는다
-  const md = (yr === LIVE_YEAR ? mid : ((FIELD26[e.tid] || {})[g + 'd'] || mid)).slice(4);
-  const id = `${yr <= 2026 ? (ALIAS26[e.tid] || e.tid) : e.tid}-${yr}`, league = g === 'w' ? 'wta' : 'atp';
-  const pull = async q => { const em = new Map(), cm = new Map(); parseBoard(await getJSON(`${API}${league}/scoreboard?dates=${q}`), em, cm); const E = em.get(id); return E ? mainDraw([...cm.values()], E, g) : []; };
+  // 대회 번호-연도(예 154-2024)로 그 대회 하나를 바로 읽는다 — 열린 시기가 해마다 달라도 놓치지 않는다. 그해 번호가 달랐으면 OLD_TID 를 본다.
+  const id = `${oldTid(e.tid, yr, g)}-${yr}`, league = g === 'w' ? 'wta' : 'atp';
   drawCache.set(key, 'loading');
   (async () => {
-    let list = await pull(`${yr}${md}`);
-    if (!list.length && yr !== LIVE_YEAR) { const c = Date.UTC(yr, +md.slice(0, 2) - 1, +md.slice(2)); list = await pull(`${ymd(new Date(c - 21 * DAY))}-${ymd(new Date(c + 21 * DAY))}`); }
-    return list;
+    const r = await fetch(`${API}${league}/scoreboard/${id}`); if (r.status === 404) return [];
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const em = new Map(), cm = new Map(); parseBoard({ events: [await r.json()] }, em, cm);
+    const E = em.get(id); return E ? mainDraw([...cm.values()], E, g) : [];
   })().then(list => drawCache.set(key, list.length ? list : null)).catch(() => drawCache.set(key, null)).finally(() => { if (SEASON[pick] === e) renderDetail(); });
   return 'loading';
 }
-/* 결승에서 거꾸로 올라가며 "이 선수가 앞 라운드에서 치른 경기"를 찾아 대진 순서를 되살린다 */
+/* 끝난 대회 — 결승에서 거꾸로, "이 선수가 바로 앞에 치른 경기"를 따라가 라운드를 다시 세운다.
+   원자료의 라운드 이름은 틀린 해가 많다(1·2회전이 둘 다 "Round 1", 1회전이 "Quarterfinal", 예선이 "Round 1", 이듬해 경기가 섞임 …).
+   이름은 예선을 걸러 내고 결승을 찾는 데만 쓰고, 누가 어디까지 올라갔는지는 선수의 경기 순서로 정한다.
+   승자 표시가 빠진 경기(부전승 · 기권)는 다음 라운드에 올라간 선수를 승자로 삼는다. */
+const SETS_WON = (a, b) => a.sets.filter((x, k) => b.sets[k] && x.v > b.sets[k].v).length;
+function rebuild(ko) {
+  let F = ko.filter(m => m.round === 'Final' && m.sides.every(x => x.known)).sort((a, b) => b.date - a.date)[0];
+  if (!F || F.state !== 'post') return null;                       // 아직 안 끝난 대회는 이름대로 그린다
+  if (!F.sides.some(x => x.winner)) { const [a, b] = F.sides, d = SETS_WON(a, b) - SETS_WON(b, a); if (d) F = { ...F, sides: [{ ...a, winner: d > 0 }, { ...b, winner: d < 0 }] }; }
+  // 결승 앞 16일 안의 경기만 본다 (이듬해 1회전이 같은 대회 번호에 섞여 있는 해가 있다)
+  const cand = ko.filter(m => m.id !== F.id && m.date <= +F.date + DAY && m.date >= F.date - 16 * DAY);
+  const played = new Map(); for (const m of [...cand, F]) for (const x of m.sides) if (x.known) played.set(x.ids[0], (played.get(x.ids[0]) || 0) + 1);
+  const opp = (c, id) => { const o = c.sides.find(x => x.ids[0] !== id); return (o && o.known && played.get(o.ids[0])) || 0; };
+  const ord = c => ROUND_ORD[c.round] || 0, bare = c => !c.sides.some(x => x.sets.length);   // 점수 없는 경기(부전승)는 날짜가 엉뚱하게 적힌 게 많다
+  // "어느 경기가 더 뒤인가" — ① 날짜로. ② 날짜가 하루 반 안으로 붙어 있으면(날짜만 적힌 해, 비로 밀려 하루에 두 라운드를 한 해)
+  //   상대가 그 대회에서 치른 경기 수로: k 라운드에서 만난 상대는 k 경기를 치렀다.
+  const rules = [[(a, b) => a.date - b.date, DAY],
+                 [(a, b, id) => Math.abs(a.date - b.date) > 1.5 * DAY && !bare(a) && !bare(b) ? a.date - b.date : (opp(a, id) - opp(b, id)) || (ord(a) - ord(b)) || (a.date - b.date), 1.5 * DAY]];
+  const walk = ([later, slack]) => {
+    const left = new Set(cand), levels = [[F]], when = new Map([[F.id, +F.date]]);   // when: 그 경기를 치른 때 (점수 없는 경기는 다음 라운드의 때를 빌린다)
+    for (;;) {
+      const cur = levels[levels.length - 1], next = [];
+      for (const m of cur) for (const s of (m ? m.sides : [null, null])) {
+        let best = null;
+        if (s && s.known) for (const c of left) if ((c.date <= when.get(m.id) + slack || (slack > DAY && bare(c))) && c.sides.some(x => x.known && x.ids[0] === s.ids[0]) && (!best || later(c, best, s.ids[0]) > 0)) best = c;
+        if (best) { left.delete(best); when.set(best.id, bare(best) ? when.get(m.id) : +best.date);
+          // 다음 라운드에 올라간 선수가 승자다 — 표시가 빠졌거나 반대로 적힌 경기를 바로잡는다
+          const w = best.sides.find(x => x.winner), o = w && best.sides.find(x => x !== w);
+          const sure = w && best.sname === 'STATUS_FINAL' && SETS_WON(w, o) >= 2 && SETS_WON(w, o) > SETS_WON(o, w);   // 끝까지 친 점수가 승자 표시와 맞으면 그쪽을 믿는다
+          if (!w || (w.ids[0] !== s.ids[0] && !sure)) best = { ...best, state: 'post', sname: w || best.sides.some(x => x.sets.length) ? best.sname : 'STATUS_WALKOVER', sides: best.sides.map(x => ({ ...x, winner: x.ids[0] === s.ids[0] })) }; }
+        next.push(best);
+      }
+      const n = next.filter(Boolean).length;
+      if (!n || n < next.length / 4) break;                        // 자리의 1/4 도 못 채우면 본선이 아니다 — 본선으로 잘못 적힌 예선
+      levels.push(next);
+    }
+    const holes = levels.slice(0, -1).reduce((k, l) => k + l.filter(m => !m).length, 0);   // 첫 라운드 말고는 빈칸이 없어야 한다
+    return { levels, bad: holes * 2 + cand.length - (levels.reduce((k, l) => k + l.filter(Boolean).length, 0) - 1) };   // 빈칸과 못 쓴 경기가 적을수록 맞게 세운 것
+  };
+  const a = walk(rules[0]), b = a.bad ? walk(rules[1]) : a, levels = (b.bad < a.bad ? b : a).levels;
+  const names = ['결승', '준결승', '8강', '16강', '32강', '64강', '128강'];
+  return levels.map((list, i) => ({ ord: 8 - i, label: names[i] || `${2 ** (i + 1)}강`, list })).reverse();
+}
 function bracketCols(ms) {
+  const built = rebuild(ms.filter(m => ROUND_ORD[m.round] > 0));
+  if (built) { const g = ms.filter(m => !(ROUND_ORD[m.round] > 0)); if (g.length) built.unshift({ ord: 0, label: '조별리그', list: g.sort((a, b) => a.date - b.date), flat: true }); return built; }
   const by = new Map();
   for (const m of ms) { const o = ROUND_ORD[m.round] || 0; if (!by.has(o)) by.set(o, []); by.get(o).push(m); }
   const ords = [...by.keys()].filter(o => o > 0).sort((a, b) => a - b), cols = [];
@@ -669,7 +726,7 @@ function drawHTML(e) {
   } else {
     const cols = bracketCols(d); more = cols.some(c => !c.flat && c.list.length > 16);
     const show = dv.all ? cols : cols.filter(c => c.flat || c.list.length <= 16);
-    const fin = d.find(m => m.round === 'Final' && m.state === 'post'), v = fin && viewOf(fin, (fin.sides.find(x => x.winner) || fin.sides[0]).ids[0]);
+    const end = cols[cols.length - 1], fin = end && !end.flat && end.ord === 8 && end.list.length === 1 && end.list[0] && end.list[0].state === 'post' ? end.list[0] : null, v = fin && viewOf(fin, (fin.sides.find(x => x.winner) || fin.sides[0]).ids[0]);
     const nm = x => { const p = x.ids.length === 1 ? pool.get(x.ids[0]) : null; return esc(p ? koName(p) : x.name); };
     body = (v && v.won ? `<div class="dv-note"><b>${yr} 우승 ${nm(v.me)}</b> · 결승 ${v.score}${resultWord(v)} vs ${nm(v.opp)}</div>` : '') + groupsHTML(d) +
       `<div class="bk">${show.map(c => `<div class="bk-col"><div class="bk-h">${c.label}<small>${c.list.filter(Boolean).length}경기</small></div><div class="bk-ms${c.flat ? ' list' : ''}">${c.list.map(matchBox).join('')}</div></div>`).join('')}</div>`;

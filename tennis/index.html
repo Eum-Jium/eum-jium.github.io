@@ -567,11 +567,13 @@ const ROUND_ORD = { 'Round 1': 1, 'Round 2': 2, 'Round 3': 3, 'Round 4': 4, 'Rou
 const drawCache = new Map();
 function mainDraw(list, E, g) {
   const seen = new Set();   // 같은 경기가 두 번 들어 있는 해가 있어(2022 등) 라운드+선수 조합으로 한 번만 남긴다
-  return list.filter(m => {
+  const out = list.filter(m => {
     if (m.ev !== E || m.slug !== (g === 'w' ? 'womens-singles' : 'mens-singles')) return false;
     if (!ROUND_ORD[m.round] && !isGroup(m)) return false;      // 예선, 라운드 이름 없는 떠돌이 경기는 뺀다
     const k = m.round + '|' + m.sides.map(x => x.ids[0]).sort().join('-'); if (seen.has(k)) return false; seen.add(k); return true;
   });
+  // 1회전부터 치르는 토너먼트에는 조별리그가 없다 — 그런데 "Group Stage" 가 붙어 있으면 예선 1회전을 잘못 적은 것이다(2024 호주오픈 남자)
+  return out.some(m => ROUND_ORD[m.round] <= 4) ? out.filter(m => !isGroup(m)) : out;
 }
 function getDraw(e, yr, g) {   // → 경기 배열 | 'loading' | null(없음)
   if (!e.tid) return null;

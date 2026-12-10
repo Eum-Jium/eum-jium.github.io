@@ -12,6 +12,7 @@
 - `tuner/` — 기타 · 바이올린 · 첼로 · 트럼펫 튜너. 주소는 `https://eum-jium.github.io/tuner/`. 열면 바로 돌아가는 웹 버전(`index.html`)과
   안드로이드 설치 파일(`tuner-0.6.apk`, 정식 서명)이 있다. 둘 다 `mystudio/instrument-tuner` 에서 만든 것의 사본이다 —
   여기서 고치지 말고 거기서 고쳐 다시 복사한다.
+  `tuner/support/` 는 App Store 등록정보의 지원 URL 로 쓰는 안내 페이지다 (이 저장소에만 있다).
 - `tennis/` — 테니스 시즌 캘린더. 주소는 `https://eum-jium.github.io/tennis/`. 연간 대회 일정과 남녀 1~20위 선수의 출전 대회 · 대진표를 보는 웹 페이지(`index.html`)와
   안드로이드 설치 파일(`tennis-1.0.apk`, 정식 서명)이 있다. 둘 다 `mystudio/tennis-schedule` 에서 만든 것의 사본이다 —
   여기서 고치지 말고 거기서 고쳐 다시 복사한다. 앱은 화면을 품지 않고 **이 주소를 그대로 불러온다** — 페이지만 바꿔 올리면 앱도 바뀌니,

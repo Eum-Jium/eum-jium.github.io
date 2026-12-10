@@ -17,3 +17,7 @@
   안드로이드 설치 파일(`tennis-1.0.apk`, 정식 서명)이 있다. 둘 다 `mystudio/tennis-schedule` 에서 만든 것의 사본이다 —
   여기서 고치지 말고 거기서 고쳐 다시 복사한다. 앱은 화면을 품지 않고 **이 주소를 그대로 불러온다** — 페이지만 바꿔 올리면 앱도 바뀌니,
   APK 는 껍데기(`tennis-schedule/android`)를 고쳤을 때만 새로 올린다. 그래서 이 주소(`/tennis/`)는 옮기지 않는다.
+- `hwpx/` — HWPX 보고서 만들기. 주소는 `https://eum-jium.github.io/hwpx/`. 방문자가 자기 Claude(Anthropic) 또는 OpenAI API 키를 넣으면
+  AI 가 원고를 쓰고, 공개 엔진 `Eum-Jium/hwpx-reporter`(MIT)를 브라우저 안 파이썬(Pyodide 0.27.7, `hwpx/pyodide/`)으로 돌려 `.hwpx` 를 찍는다.
+  서버 없음 · 키는 방문자 브라우저에만. `engine.zip` 은 hwpx-reporter 의 스킬 빌드(`skill/build_skill.py`) 산물 중 렌더·재기 부분과
+  다리 파일 `bridge.py` 를 묶은 것이다 — 엔진을 고치려면 hwpx-reporter 에서 고쳐 다시 묶는다.

@@ -4,265 +4,179 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HWPX 보고서 만들기 — EumJium</title>
-<meta name="description" content="내 Claude 또는 ChatGPT(OpenAI) API 키를 넣으면 브라우저에서 바로 한/글(.hwpx) 표준서식 보고서를 만들어 주는 도구.">
+<meta name="description" content="대화창에 쓰고 싶은 보고서를 말하면 AI가 한/글(.hwpx) 표준서식 파일로 만들어 주는 도구. 내 Claude 또는 ChatGPT API 키로 브라우저에서 돌아요.">
 <meta property="og:title" content="HWPX 보고서 만들기">
-<meta property="og:description" content="API 키만 넣으면 브라우저에서 한/글(.hwpx) 보고서를 만들어요. 서버 없음.">
+<meta property="og:description" content="대화로 요청하면 한/글(.hwpx) 보고서가 나와요. 서버 없이 내 API 키로.">
 <style>
-  :root { color-scheme: light dark; --page:#f6f6f4; --card:#fff; --ink:#1a1a1a; --dim:#6b6b6b; --line:rgba(0,0,0,.1); --chip:rgba(0,0,0,.05); --accent:#0a66c2; --accent-ink:#fff; --warn:#a15c00; --warn-bg:#fff4e0; --ok:#1d7a3a; --err:#b3261e; --paper:#fff; --paper-ink:#111; }
-  @media (prefers-color-scheme: dark) { :root { --page:#111214; --card:#1b1c20; --ink:#ececec; --dim:#9a9ca3; --line:rgba(255,255,255,.1); --chip:rgba(255,255,255,.07); --accent:#7ab8ff; --accent-ink:#0b1a2b; --warn:#ffcc80; --warn-bg:#3a2a10; --ok:#7fd69a; --err:#ff8a80; } }
-  * { box-sizing:border-box; }
+  :root { color-scheme: light dark; --page:#f6f6f4; --card:#fff; --ink:#1a1a1a; --dim:#6b6b6b; --line:rgba(0,0,0,.1); --chip:rgba(0,0,0,.05); --accent:#0a66c2; --accent-ink:#fff; --me:#e7f0fb; --warn:#8a4b00; --warn-bg:#fff4e0; --ok:#1d7a3a; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --page:#111214; --card:#1b1c20; --ink:#ececec; --dim:#9a9ca3; --line:rgba(255,255,255,.12); --chip:rgba(255,255,255,.07); --accent:#7ab8ff; --accent-ink:#0b1a2b; --me:#1f2c3d; --warn:#ffcc80; --warn-bg:#3a2a10; --ok:#7fd69a; --err:#ff8a80; } }
+  * { box-sizing:border-box; min-width:0; }
   [hidden] { display:none !important; }
   body { margin:0; background:var(--page); color:var(--ink); line-height:1.6; word-break:keep-all; font-family:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
-  .wrap { max-width:72rem; margin:0 auto; padding:2.5rem 1.25rem 3rem; }
+  .wrap { max-width:50rem; margin:0 auto; padding:2rem 1rem 1rem; min-height:100vh; display:flex; flex-direction:column; }
   a.back { color:var(--dim); font-size:.9rem; }
-  h1 { font-size:1.7rem; margin:.6rem 0 .2rem; }
-  .lead { color:var(--dim); margin:0 0 1.5rem; max-width:46rem; }
-  .cols { display:grid; grid-template-columns:minmax(0,26rem) minmax(0,1fr); gap:1.25rem; align-items:start; }
-  @media (max-width:900px) { .cols { grid-template-columns:1fr; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1.1rem 1.15rem; margin-bottom:1rem; }
-  .card h2 { font-size:1rem; margin:0 0 .75rem; }
-  label { display:block; font-size:.85rem; font-weight:600; margin:.7rem 0 .25rem; }
-  label:first-of-type { margin-top:0; }
-  .hint { font-size:.8rem; color:var(--dim); font-weight:400; }
-  input[type=text], input[type=password], select, textarea { width:100%; font:inherit; font-size:.92rem; color:var(--ink); background:var(--page); border:1px solid var(--line); border-radius:10px; padding:.5rem .65rem; }
-  textarea { resize:vertical; min-height:5.5rem; line-height:1.5; }
-  textarea.mono { font-family:ui-monospace,SFMono-Regular,Consolas,"D2Coding",monospace; font-size:.84rem; min-height:22rem; }
-  .row { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
-  .row > * { flex:1; }
-  .seg { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; }
-  .seg button { font:inherit; font-size:.85rem; padding:.45rem .2rem; border-radius:10px; border:1px solid var(--line); background:var(--page); color:var(--ink); cursor:pointer; }
-  .seg button[aria-pressed=true] { background:var(--accent); color:var(--accent-ink); border-color:transparent; font-weight:600; }
-  .kdesc { font-size:.8rem; color:var(--dim); margin:.35rem 0 0; min-height:2.4em; }
-  .check { display:flex; gap:.4rem; align-items:center; font-size:.85rem; font-weight:400; margin:.5rem 0 0; }
-  .btn { font:inherit; font-weight:600; font-size:.92rem; padding:.6rem 1rem; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; text-decoration:none; display:inline-block; }
+  h1 { font-size:1.6rem; margin:.5rem 0 .4rem; }
+  .guide { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1rem 1.15rem; font-size:.93rem; }
+  .guide ol { margin:.3rem 0 0; padding-left:1.2rem; }
+  .guide li { margin:.15rem 0; }
+  .guide .small { color:var(--dim); font-size:.82rem; margin:.5rem 0 0; }
+  .settings { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.5rem; align-items:center; margin:.9rem 0 0; }
+  @media (max-width:640px) { .settings { grid-template-columns:1fr; } }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); }
+  .seg button { font:inherit; font-size:.85rem; padding:.5rem .8rem; border:0; background:transparent; color:var(--dim); cursor:pointer; }
+  .seg button.on { background:var(--accent); color:var(--accent-ink); font-weight:700; }
+  input[type=text], input[type=password], select, textarea { font:inherit; font-size:16px; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:.5rem .65rem; width:100%; }
+  select { width:auto; font-size:.85rem; }
+  .keyline { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; font-size:.8rem; color:var(--dim); margin-top:.35rem; }
+  .keyline label { display:flex; gap:.3rem; align-items:center; }
+  .keyline a, .keyline button { color:var(--dim); font-size:.8rem; }
+  .keyline button { background:none; border:0; text-decoration:underline; cursor:pointer; padding:0; font:inherit; }
+  .chat { flex:1; display:flex; flex-direction:column; gap:.75rem; padding:1.1rem 0 1rem; }
+  .msg { max-width:92%; padding:.65rem .9rem; border-radius:16px; white-space:pre-wrap; font-size:.95rem; }
+  .msg.me { align-self:flex-end; background:var(--me); border-bottom-right-radius:4px; }
+  .msg.ai { align-self:flex-start; background:var(--card); border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .msg.err { color:var(--err); }
+  .msg .att { display:block; font-size:.78rem; color:var(--dim); margin-top:.25rem; }
+  .msg.live { font-family:ui-monospace,Consolas,monospace; font-size:.8rem; color:var(--dim); max-height:16rem; overflow:auto; }
+  .thinking { color:var(--dim); font-size:.85rem; }
+  .report { align-self:stretch; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:.9rem 1rem; white-space:normal; }
+  .report .rt { font-weight:700; font-size:1.02rem; }
+  .report .meta { color:var(--dim); font-size:.8rem; margin:.1rem 0 .6rem; }
+  .row { display:flex; gap:.45rem; flex-wrap:wrap; align-items:center; }
+  .btn { font:inherit; font-weight:600; font-size:.85rem; padding:.5rem .85rem; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; text-decoration:none; display:inline-block; }
   .btn.primary { background:var(--accent); color:var(--accent-ink); border-color:transparent; }
-  .btn.small { font-size:.8rem; padding:.35rem .65rem; }
   .btn:disabled { opacity:.45; cursor:not-allowed; }
-  .actions { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.9rem; }
-  .status { font-size:.85rem; color:var(--dim); margin-top:.6rem; min-height:1.3em; }
-  .status.err { color:var(--err); }
-  .status.ok { color:var(--ok); }
-  .engine { font-size:.8rem; color:var(--dim); display:flex; align-items:center; gap:.4rem; }
-  .dot { width:.55rem; height:.55rem; border-radius:50%; background:var(--dim); display:inline-block; }
-  .dot.ok { background:var(--ok); } .dot.busy { background:var(--warn); animation:pulse 1s infinite; } .dot.err { background:var(--err); }
-  @keyframes pulse { 50% { opacity:.3; } }
-  .files { font-size:.8rem; color:var(--dim); margin-top:.35rem; }
-  .files span { display:inline-block; background:var(--chip); border-radius:999px; padding:.05rem .55rem; margin:.15rem .2rem 0 0; }
-  .files button { border:0; background:none; color:var(--dim); cursor:pointer; padding:0 0 0 .2rem; }
-  .tabs { display:flex; gap:.35rem; margin-bottom:.7rem; }
-  .tabs button { font:inherit; font-size:.85rem; padding:.35rem .8rem; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; }
-  .tabs button[aria-selected=true] { background:var(--ink); color:var(--page); border-color:transparent; }
-  .empty { color:var(--dim); font-size:.92rem; text-align:center; padding:3rem 1rem; }
-  /* 미리보기 — 한/글 실물의 어림 그림 */
-  .paper { background:var(--paper); color:var(--paper-ink); border:1px solid var(--line); border-radius:6px; padding:2.2rem 2.4rem; font-family:"Batang","바탕","AppleMyungjo","Noto Serif KR",serif; font-size:15px; line-height:1.75; box-shadow:0 1px 6px rgba(0,0,0,.08); }
-  .paper .ttl { border:2px solid #333; border-width:2px 0; text-align:center; font-family:"HY헤드라인M","Malgun Gothic",sans-serif; font-weight:700; font-size:22px; padding:.55rem 0; margin-bottom:.6rem; }
-  .paper .own { font-size:13px; color:#444; margin-bottom:.6rem; }
-  .paper .intent { border:1px solid #888; padding:.45rem .7rem; font-size:14px; margin-bottom:1rem; background:#f6f6f6; }
-  .paper .h { font-family:"Malgun Gothic",sans-serif; font-weight:700; font-size:17px; margin:1.1rem 0 .35rem; }
-  .paper .l1 { padding-left:1.1em; text-indent:-1.1em; margin:.35rem 0 .1rem .3em; }
+  .warnline { margin-top:.6rem; font-size:.82rem; background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:.45rem .7rem; }
+  .warnline ul { margin:.3rem 0 0; padding-left:1.1rem; }
+  .warnline button { background:none; border:0; color:inherit; text-decoration:underline; cursor:pointer; font:inherit; font-weight:700; padding:0; }
+  .okline { margin-top:.6rem; font-size:.82rem; color:var(--ok); }
+  .editor { margin-top:.6rem; }
+  .editor textarea { font-family:ui-monospace,Consolas,"D2Coding",monospace; font-size:.82rem; min-height:16rem; line-height:1.5; }
+  .paper { margin-top:.7rem; background:#fff; color:#111; border:1px solid var(--line); border-radius:6px; padding:1.6rem 1.7rem; font-family:"Batang","바탕","AppleMyungjo","Noto Serif KR",serif; font-size:14.5px; line-height:1.75; }
+  .paper .ttl { border:2px solid #333; border-width:2px 0; text-align:center; font-family:"Malgun Gothic",sans-serif; font-weight:700; font-size:20px; padding:.5rem 0; margin-bottom:.5rem; }
+  .paper .own { font-size:12.5px; color:#444; margin-bottom:.5rem; }
+  .paper .intent { border:1px solid #888; padding:.4rem .65rem; font-size:13.5px; margin-bottom:.9rem; background:#f6f6f6; }
+  .paper .h { font-family:"Malgun Gothic",sans-serif; font-weight:700; font-size:16px; margin:1rem 0 .3rem; }
+  .paper .l1 { padding-left:1.1em; text-indent:-1.1em; margin:.3rem 0 .1rem .3em; }
   .paper .l2 { padding-left:1.1em; text-indent:-1.1em; margin:.1rem 0 .1rem 1.4em; }
-  .paper .l3 { padding-left:1.1em; text-indent:-1.1em; margin:.05rem 0 .05rem 2.4em; font-size:14px; }
-  .paper .note { font-family:"Malgun Gothic",sans-serif; font-size:13px; color:#333; margin:.1rem 0 .1rem 2.6em; padding-left:1em; text-indent:-1em; }
-  .paper b.mh { font-weight:700; }
-  .paper table { border-collapse:collapse; width:100%; margin:.5rem 0 .6rem; font-family:"Malgun Gothic",sans-serif; font-size:13px; }
-  .paper th, .paper td { border:1px solid #555; padding:.25rem .4rem; text-align:center; }
+  .paper .l3 { padding-left:1.1em; text-indent:-1.1em; margin:.05rem 0 .05rem 2.4em; font-size:13.5px; }
+  .paper .note { font-family:"Malgun Gothic",sans-serif; font-size:12.5px; color:#333; margin:.1rem 0 .1rem 2.6em; }
+  .paper table { border-collapse:collapse; width:100%; margin:.45rem 0 .55rem; font-family:"Malgun Gothic",sans-serif; font-size:12.5px; }
+  .paper th, .paper td { border:1px solid #555; padding:.22rem .35rem; text-align:center; }
   .paper th { background:#e9eef5; }
-  .warns { margin-top:1rem; }
-  .warns h3 { font-size:.9rem; margin:.8rem 0 .35rem; }
-  .warns ul { margin:0; padding-left:1.1rem; font-size:.85rem; }
-  .warns li { margin:.15rem 0; }
-  .warnbox { background:var(--warn-bg); color:var(--warn); border-radius:10px; padding:.6rem .8rem; font-size:.85rem; }
-  pre.layout { white-space:pre-wrap; font-size:.8rem; background:var(--chip); border-radius:10px; padding:.6rem .8rem; margin:.3rem 0 0; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
-  .live { white-space:pre-wrap; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.84rem; background:var(--chip); border-radius:10px; padding:.8rem; max-height:34rem; overflow:auto; }
-  details summary { cursor:pointer; font-size:.85rem; color:var(--dim); }
-  footer { margin-top:2.5rem; font-size:.8rem; color:var(--dim); }
+  .composer { position:sticky; bottom:0; background:var(--page); padding:.6rem 0 1rem; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:.5rem; display:flex; flex-direction:column; gap:.4rem; }
+  .box textarea { border:0; background:transparent; resize:none; min-height:3.2rem; max-height:12rem; padding:.4rem .5rem; outline:none; }
+  .box .bar { display:flex; gap:.4rem; align-items:center; }
+  .box .bar .sp { flex:1; }
+  .files { display:flex; gap:.3rem; flex-wrap:wrap; font-size:.78rem; color:var(--dim); padding:0 .4rem; }
+  .files span { background:var(--chip); border-radius:999px; padding:.05rem .55rem; }
+  .files button { border:0; background:none; color:var(--dim); cursor:pointer; padding:0 0 0 .2rem; }
+  .iconbtn { font:inherit; font-size:.85rem; background:var(--chip); border:0; border-radius:10px; padding:.45rem .7rem; color:var(--ink); cursor:pointer; }
+  .engine { font-size:.75rem; color:var(--dim); display:flex; align-items:center; gap:.35rem; padding:.35rem .4rem 0; }
+  .dot { width:.5rem; height:.5rem; border-radius:50%; background:var(--dim); display:inline-block; }
+  .dot.ok { background:var(--ok); } .dot.busy { background:#d08a00; animation:pulse 1s infinite; } .dot.err { background:var(--err); }
+  @keyframes pulse { 50% { opacity:.3; } }
+  @media (prefers-reduced-motion: reduce) { .dot.busy { animation:none; } }
+  footer { font-size:.75rem; color:var(--dim); padding:.2rem 0 1rem; }
   footer a { color:var(--dim); }
-  .sr { position:absolute; left:-9999px; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">← 전체 앱</a>
   <h1>HWPX 보고서 만들기</h1>
-  <p class="lead">무엇을 쓸지 적고 내 Claude 또는 ChatGPT(OpenAI) API 키를 넣으면, AI가 원고를 쓰고 브라우저 안에서 바로 한/글(.hwpx) 표준서식 파일로 찍어 줘요. 서버가 없어서 키와 자료는 내 브라우저와 그 AI 회사 사이에서만 오가요.</p>
-
-  <div class="cols">
-    <div>
-      <section class="card">
-        <h2>1. API 키</h2>
-        <label>어느 AI로 쓸까요</label>
-        <div class="seg" id="provSeg" role="group" aria-label="AI 선택" style="grid-template-columns:1fr 1fr">
-          <button type="button" data-prov="anthropic" aria-pressed="true">Claude</button>
-          <button type="button" data-prov="openai" aria-pressed="false">ChatGPT (OpenAI)</button>
-        </div>
-        <label for="key" style="margin-top:.7rem"><span id="keyLabel">Anthropic API 키</span> <span class="hint">— <a id="keyLink" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">발급받는 곳</a></span></label>
-        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
-        <p class="kdesc" id="provNote" style="min-height:0"></p>
-        <label class="check"><input id="remember" type="checkbox"> 이 브라우저에 기억하기 <span class="hint">(끄면 탭을 닫을 때 지워져요)</span></label>
-        <div class="row" style="margin-top:.6rem">
-          <div>
-            <label for="model">모델</label>
-            <select id="model"></select>
-          </div>
-        </div>
-        <div class="actions" style="margin-top:.6rem"><button class="btn small" id="forget" type="button">저장한 키 지우기</button></div>
-      </section>
-
-      <section class="card">
-        <h2>2. 무엇을 쓸까요</h2>
-        <label>보고서 유형</label>
-        <div class="seg" role="group" aria-label="보고서 유형">
-          <button type="button" data-kind="plan" aria-pressed="true">계획</button>
-          <button type="button" data-kind="result" aria-pressed="false">결과</button>
-          <button type="button" data-kind="review" aria-pressed="false">검토</button>
-          <button type="button" data-kind="plain" aria-pressed="false">일반 문서</button>
-        </div>
-        <p class="kdesc" id="kdesc"></p>
-
-        <label for="ask">요청 내용</label>
-        <textarea id="ask" rows="5" placeholder="예) 사내 회의록 자동 요약 도구를 다음 분기에 시범 도입하는 계획 보고서. 대상은 3개 부서, 예산은 500만원 정도."></textarea>
-
-        <label for="refs">참고자료 <span class="hint">— 붙여넣거나 파일을 올리세요 (txt · md · csv · hwpx · pdf)</span></label>
-        <textarea id="refs" rows="4" placeholder="수치·일정·명칭은 여기 적힌 그대로 옮겨 적어요. 자료에 없는 수치에는 (확인필요)가 붙어요."></textarea>
-        <input id="file" type="file" multiple accept=".txt,.md,.csv,.hwpx,.pdf,text/plain,application/pdf" style="margin-top:.4rem;font-size:.8rem">
-        <div class="files" id="files"></div>
-
-        <div class="row" style="margin-top:.2rem">
-          <div>
-            <label for="pages">분량</label>
-            <select id="pages"><option value="1">1장</option><option value="2" selected>2장</option><option value="3">3장</option><option value="4">4장</option><option value="5">5장</option></select>
-          </div>
-          <div>
-            <label for="title">제목 <span class="hint">(비우면 AI가)</span></label>
-            <input id="title" type="text" maxlength="40" placeholder="25자 이내">
-          </div>
-        </div>
-        <div id="ownerBox">
-          <label for="owner">【주관】 담당 <span class="hint">(비우면 견본 문구)</span></label>
-          <input id="owner" type="text" placeholder="예) ○○팀 홍길동 과장(0000)">
-        </div>
-
-        <div class="actions">
-          <button class="btn primary" id="go" type="button">보고서 만들기</button>
-          <button class="btn" id="stop" type="button" hidden>멈추기</button>
-        </div>
-        <div class="status" id="status" role="status" aria-live="polite"></div>
-        <div class="engine" style="margin-top:.5rem"><span class="dot busy" id="edot"></span><span id="etext">한/글 엔진 불러오는 중…</span></div>
-      </section>
-    </div>
-
-    <div>
-      <section class="card" id="outCard">
-        <div class="tabs" role="tablist">
-          <button role="tab" aria-selected="true" data-tab="preview">미리보기</button>
-          <button role="tab" aria-selected="false" data-tab="edit">원고 고치기</button>
-          <button role="tab" aria-selected="false" data-tab="check">검사 결과 <span id="wcount"></span></button>
-        </div>
-        <div data-pane="preview">
-          <div class="empty" id="emptyMsg">왼쪽에서 내용을 적고 <b>보고서 만들기</b>를 누르면 여기에 보고서가 나타나요.<br><span class="hint">미리보기는 어림 그림이에요. 실제 서식은 내려받은 .hwpx 파일을 한/글에서 열어 확인하세요.</span></div>
-          <div class="live" id="live" hidden></div>
-          <div class="paper" id="paper" hidden></div>
-        </div>
-        <div data-pane="edit" hidden>
-          <label for="mtitle">제목</label>
-          <input id="mtitle" type="text" maxlength="40">
-          <label for="mintent">취지 상자 <span class="hint">(2장 이상일 때 · 비우면 상자 없음)</span></label>
-          <input id="mintent" type="text" maxlength="110">
-          <label for="md">원고 <span class="hint">— <code>## 1. 단명</code> · <code>- □ 항목</code> · <code>&nbsp;&nbsp;- ◦ 세부</code> · <code>&gt; 참고</code> · 표</span></label>
-          <textarea id="md" class="mono" spellcheck="false"></textarea>
-          <div class="actions"><button class="btn" id="rebuild" type="button">고친 원고로 다시 찍기 <span class="hint">(API 안 씀)</span></button></div>
-        </div>
-        <div data-pane="check" hidden>
-          <div id="checkBody" class="empty">아직 찍은 문서가 없어요.</div>
-        </div>
-        <div class="actions" id="outActions" hidden>
-          <a class="btn primary" id="download" download="보고서.hwpx" href="#">.hwpx 내려받기</a>
-          <button class="btn" id="fix" type="button">검사에서 걸린 곳 고쳐 쓰기</button>
-        </div>
-        <div class="row" id="followRow" hidden style="margin-top:.6rem;flex-wrap:nowrap">
-          <input id="followup" type="text" placeholder="고칠 점을 적어요 — 예) 3단에 예산 표 추가, 2장으로 늘려 줘">
-          <button class="btn" id="revise" type="button" style="flex:none">반영</button>
-        </div>
-      </section>
-    </div>
+  <div class="guide">
+    대화창에 어떤 보고서가 필요한지 말하면 AI가 원고를 쓰고 한/글(.hwpx) 표준서식 파일로 만들어 줘요.
+    <ol>
+      <li>아래에서 <b>Claude</b>나 <b>ChatGPT</b>를 고르고 내 API 키를 붙여넣어요.</li>
+      <li>"○○ 추진계획 보고서 2장으로 써 줘"처럼 말하고, 참고자료가 있으면 📎로 붙여요 (txt · md · csv · hwpx · pdf).</li>
+      <li>나온 보고서를 내려받고, 고칠 점은 이어서 말하면 다시 만들어 줘요.</li>
+    </ol>
+    <p class="small">서버가 없어요. 키와 자료는 내 브라우저와 고른 AI 회사 사이에서만 오가고, 요금은 내 API 계정에 붙어요. ChatGPT 구독(Plus)으로는 안 되고 platform.openai.com 의 API 키가 있어야 해요.</p>
   </div>
 
-  <footer>
-    <p>키는 고른 AI 회사(<code>api.anthropic.com</code> 또는 <code>api.openai.com</code>)에만 보내고 다른 곳으로는 보내지 않아요. 요금은 내 API 계정에 붙어요(2장 보고서 한 번에 대략 몇십 원~몇백 원, 모델에 따라 달라요).</p>
-    <p>엔진: <a href="https://github.com/Eum-Jium/hwpx-reporter" target="_blank" rel="noopener">hwpx-reporter</a> (MIT) · 브라우저 안 파이썬: <a href="https://pyodide.org" target="_blank" rel="noopener">Pyodide</a> (MPL-2.0) · <a href="LICENSES.txt">라이선스</a></p>
-  </footer>
+  <div class="settings">
+    <div class="seg" id="provSeg" role="radiogroup" aria-label="쓸 AI">
+      <button type="button" role="radio" data-prov="anthropic">Claude</button>
+      <button type="button" role="radio" data-prov="openai">ChatGPT</button>
+    </div>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" aria-label="API 키" placeholder="Anthropic API 키 (sk-ant-...)">
+    <select id="model" aria-label="모델"></select>
+  </div>
+  <div class="keyline">
+    <label><input id="remember" type="checkbox"> 이 브라우저에 키 기억하기</label>
+    <a id="keyLink" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">키 발급받는 곳</a>
+    <button type="button" id="forget">저장한 키 지우기</button>
+  </div>
+
+  <div class="chat" id="chat" aria-live="polite"></div>
+
+  <div class="composer">
+    <div class="box">
+      <div class="files" id="files"></div>
+      <textarea id="input" rows="2" placeholder="예) 사내 회의록 자동 요약 도구를 3개 부서에 시범 도입하는 계획 보고서 2장으로 써 줘. 예산은 500만원."></textarea>
+      <div class="bar">
+        <label class="iconbtn" title="참고자료 붙이기">📎 자료<input id="file" type="file" multiple accept=".txt,.md,.csv,.hwpx,.pdf,text/plain,application/pdf" hidden></label>
+        <span class="sp"></span>
+        <button class="btn" id="stop" type="button" hidden>멈추기</button>
+        <button class="btn primary" id="send" type="button">보내기</button>
+      </div>
+    </div>
+    <div class="engine"><span class="dot busy" id="edot"></span><span id="etext">한/글 엔진 불러오는 중…</span></div>
+  </div>
+
+  <footer>엔진: <a href="https://github.com/Eum-Jium/hwpx-reporter" target="_blank" rel="noopener">hwpx-reporter</a> (MIT) · 브라우저 안 파이썬: <a href="https://pyodide.org" target="_blank" rel="noopener">Pyodide</a> (MPL-2.0) · <a href="LICENSES.txt">라이선스</a> · 미리보기는 어림 그림이라 실제 서식은 한/글에서 확인하세요.</footer>
 </div>
 
 <script src="pyodide/pyodide.js"></script>
 <script>
 "use strict";
+{
 const $ = (id) => document.getElementById(id);
-const KIND_DESC = {
-  plan: "무엇을 할 것인가 — 추진계획·방안·대책, 교육·행사·회의 계획. 마지막 단은 향후계획.",
-  result: "무엇을 했는가 — 사업·교육·행사·회의 결과보고. 마지막 단은 향후계획.",
-  review: "이 사안을 어떻게 볼 것인가 — 개요·세부내용·검토의견 3단, 1~2쪽.",
-  plain: "공문서 골격 없이 제목과 본문만 — 안내문·정리 노트·개인 문서."
-};
-const state = { prov: "anthropic", kind: "plan", files: [], doc: null, history: [], abort: null, py: null, bridge: null, lastBuild: null };
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const state = { prov: "anthropic", files: [], history: [], abort: null, py: null, bridge: null, guides: "", busy: false, n: 0 };
 
 /* ---------- AI 고르기와 키 보관: 브라우저에만 ---------- */
 const PROVIDERS = {
-  anthropic: { label: "Anthropic API 키", link: "https://console.anthropic.com/settings/keys", ph: "sk-ant-...",
-    note: "",
-    models: [["claude-opus-5-5", "Claude Opus 5.5 (권장)"], ["claude-sonnet-5-5", "Claude Sonnet 5.5 (더 저렴)"], ["claude-haiku-5-5", "Claude Haiku 5.5 (가장 저렴·빠름)"]] },
-  openai: { label: "OpenAI API 키", link: "https://platform.openai.com/api-keys", ph: "sk-...",
-    note: "ChatGPT 구독(Plus 등)과 API는 따로예요. platform.openai.com 에서 발급한 API 키와 크레딧이 있어야 해요.",
-    models: [["gpt-6.2-astra", "GPT-6.2 Astra (권장)"], ["gpt-6.2-sol", "GPT-6.2 Sol (더 저렴)"], ["gpt-6-luna", "GPT-6 Luna (가장 저렴·빠름)"]] }
+  anthropic: { link: "https://console.anthropic.com/settings/keys", ph: "Anthropic API 키 (sk-ant-...)",
+    models: [["claude-opus-5-5", "Opus 5.5 (권장)"], ["claude-sonnet-5-5", "Sonnet 5.5 (저렴)"], ["claude-haiku-5-5", "Haiku 5.5 (가장 저렴)"]] },
+  openai: { link: "https://platform.openai.com/api-keys", ph: "OpenAI API 키 (sk-...)",
+    models: [["gpt-6.2-astra", "GPT-6.2 Astra (권장)"], ["gpt-6.2-sol", "GPT-6.2 Sol (저렴)"], ["gpt-6-luna", "GPT-6 Luna (가장 저렴)"]] }
 };
-const store = { get(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ""; } catch { return ""; } },
-  remembered(k) { try { return !!localStorage.getItem(k); } catch { return false; } },
-  set(k, v, keep) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); if (v) (keep ? localStorage : sessionStorage).setItem(k, v); } catch {} } };
+const store = {
+  get(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k) || ""; } catch { return ""; } },
+  kept(k) { try { return !!localStorage.getItem(k); } catch { return false; } },
+  set(k, v, keep) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); if (v) (keep ? localStorage : sessionStorage).setItem(k, v); } catch {} },
+  pref(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} }
+};
 const keyName = (p) => p === "anthropic" ? "hwpx-web.apikey" : "hwpx-web.apikey." + p;
-function provider() { return state.prov; }
-function setProv(p, keepKeyField) {
-  state.prov = p;
-  try { localStorage.setItem("hwpx-web.provider", p); } catch {}
-  document.querySelectorAll("#provSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.prov === p));
+function setProv(p, fromTyping) {
+  state.prov = p; store.pref("hwpx-web.provider", p);
+  document.querySelectorAll("#provSeg button").forEach(b => {
+    const on = b.dataset.prov === p;
+    b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false");
+  });
   const P = PROVIDERS[p];
-  $("keyLabel").textContent = P.label; $("keyLink").href = P.link; $("key").placeholder = P.ph; $("provNote").textContent = P.note;
+  $("keyLink").href = P.link; $("key").placeholder = P.ph;
   $("model").innerHTML = P.models.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
-  const saved = store.get("hwpx-web.model." + p);
-  if (saved && P.models.some(m => m[0] === saved)) $("model").value = saved;
-  if (!keepKeyField) { $("key").value = store.get(keyName(p)); $("remember").checked = store.remembered(keyName(p)); }
+  const m = store.pref("hwpx-web.model." + p);
+  if (m && P.models.some(x => x[0] === m)) $("model").value = m;
+  if (!fromTyping) { $("key").value = store.get(keyName(p)); $("remember").checked = store.kept(keyName(p)); }
 }
 function saveKey() { store.set(keyName(state.prov), $("key").value.trim(), $("remember").checked); }
 $("key").addEventListener("input", () => {
-  // 키 모양을 보고 AI 를 맞춘다: sk-ant- 는 Claude, 그 밖의 sk- 는 OpenAI
   const k = $("key").value.trim();
   const guess = k.startsWith("sk-ant-") ? "anthropic" : /^sk-/.test(k) ? "openai" : null;
   if (guess && guess !== state.prov) setProv(guess, true);
 });
 $("key").addEventListener("change", saveKey);
 $("remember").addEventListener("change", saveKey);
-$("forget").onclick = () => { Object.keys(PROVIDERS).forEach(p => store.set(keyName(p), "")); $("key").value = ""; setStatus("저장한 키를 모두 지웠어요.", "ok"); };
-$("model").onchange = () => { try { localStorage.setItem("hwpx-web.model." + state.prov, $("model").value); } catch {} };
+$("forget").onclick = () => { Object.keys(PROVIDERS).forEach(p => store.set(keyName(p), "")); $("key").value = ""; aiNote("저장한 키를 모두 지웠어요."); };
+$("model").onchange = () => store.pref("hwpx-web.model." + state.prov, $("model").value);
 document.querySelectorAll("#provSeg button").forEach(b => b.onclick = () => setProv(b.dataset.prov));
-setProv((() => { try { return localStorage.getItem("hwpx-web.provider"); } catch { return null; } })() === "openai" ? "openai" : "anthropic");
-
-/* ---------- 유형 ---------- */
-function setKind(k) {
-  state.kind = k;
-  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === k));
-  $("kdesc").textContent = KIND_DESC[k];
-  $("ownerBox").hidden = k === "plain";
-}
-document.querySelectorAll(".seg button").forEach(b => b.onclick = () => setKind(b.dataset.kind));
-setKind("plan");
-
-/* ---------- 탭 ---------- */
-function showTab(t) {
-  document.querySelectorAll("[role=tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === t));
-  document.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== t);
-}
-document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-
-function setStatus(msg, cls) { const s = $("status"); s.textContent = msg || ""; s.className = "status" + (cls ? " " + cls : ""); }
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+setProv(store.pref("hwpx-web.provider") === "openai" ? "openai" : "anthropic");
 
 /* ---------- 엔진(Pyodide) ---------- */
 const enginePromise = (async () => {
@@ -272,18 +186,27 @@ const enginePromise = (async () => {
     py.unpackArchive(buf, "zip", { extractDir: "/engine" });
     py.runPython("import sys; sys.path.insert(0, '/engine'); import bridge");
     state.py = py; state.bridge = py.pyimport("bridge");
-    $("edot").className = "dot ok"; $("etext").textContent = "한/글 엔진 준비됨 (브라우저 안에서 돌아요)";
+    let g = "";
+    for (const k of ["plan", "result", "review"]) {
+      const j = JSON.parse(state.bridge.guide(k, 2));
+      g += `\n\n[유형 ${k} 세부지침]\n${j.guide}`;
+    }
+    g += "\n\n" + JSON.parse(state.bridge.guide("plan", 1)).outline.replace("[샘플 골격]", "[샘플 골격 — 1장]")
+       + "\n" + JSON.parse(state.bridge.guide("plan", 2)).outline.replace("[샘플 골격]", "[샘플 골격 — 2장]")
+       + "\n" + JSON.parse(state.bridge.guide("plan", 3)).outline.replace("[샘플 골격]", "[샘플 골격 — 3장]");
+    state.guides = g;
+    $("edot").className = "dot ok"; $("etext").textContent = "한/글 엔진 준비됨 — 파일은 내 브라우저 안에서 만들어져요";
     return true;
   } catch (e) {
     console.error(e);
-    $("edot").className = "dot err"; $("etext").textContent = "엔진을 못 불러왔어요 — 새로고침해 보세요 (" + (e.message || e) + ")";
+    $("edot").className = "dot err"; $("etext").textContent = "한/글 엔진을 못 불러왔어요 — 새로고침해 보세요 (" + (e.message || e) + ")";
     throw e;
   }
 })();
 
-/* ---------- 참고자료 파일 ---------- */
+/* ---------- 참고자료 ---------- */
 function renderFiles() {
-  $("files").innerHTML = state.files.map((f, i) => `<span>${esc(f.name)}${f.kind === "pdf" ? " (PDF)" : ""}<button type="button" data-i="${i}" aria-label="빼기">×</button></span>`).join("");
+  $("files").innerHTML = state.files.map((f, i) => `<span>📄 ${esc(f.name)}<button type="button" data-i="${i}" aria-label="${esc(f.name)} 빼기">×</button></span>`).join("");
   $("files").querySelectorAll("button").forEach(b => b.onclick = () => { state.files.splice(+b.dataset.i, 1); renderFiles(); });
 }
 function b64(buf) { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
@@ -292,7 +215,7 @@ $("file").onchange = async (ev) => {
     const name = f.name, low = name.toLowerCase();
     try {
       if (low.endsWith(".pdf")) {
-        if (f.size > 20 * 1024 * 1024) { setStatus(name + " — PDF는 20MB까지 받아요.", "err"); continue; }
+        if (f.size > 20 * 1024 * 1024) { aiNote(name + " — PDF는 20MB까지 받아요.", true); continue; }
         state.files.push({ name, kind: "pdf", data: b64(await f.arrayBuffer()) });
       } else if (low.endsWith(".hwpx")) {
         await enginePromise;
@@ -302,10 +225,11 @@ $("file").onchange = async (ev) => {
       } else {
         state.files.push({ name, kind: "text", text: await f.text() });
       }
-    } catch (e) { setStatus(name + " 을(를) 못 읽었어요 — " + (e.message || e), "err"); }
+    } catch (e) { aiNote(name + " 을(를) 못 읽었어요 — " + (e.message || e), true); }
   }
   ev.target.value = ""; renderFiles();
 };
+
 
 /* ---------- 프롬프트 ---------- */
 const BASE_RULES = `너는 한국 공공기관·기업의 한/글 보고서를 쓰는 작성자다. 네가 쓴 마크다운 원고는 엔진이 표준서식 .hwpx 로 그대로 찍는다 — 서식(글꼴·간격·항목부호)은 엔진이 맞추니 너는 내용과 줄 길이만 책임진다.
@@ -375,62 +299,52 @@ const PLAIN_RULES = `너는 한/글 문서를 쓰는 작성자다. 네가 쓴 �
 - 항목 앞에 □ ◦ 기호를 직접 쓰지 않는다. 들여쓰기로 계층을 정한다. 간결하게 쓴다.
 - 제목은 25자 이내. 참고자료의 수치·명칭·일정은 그대로 옮긴다.`;
 
+const CHAT_RULES = `너는 웹페이지 대화창에서 사용자의 한/글 보고서를 만들어 주는 도우미다. 사용자는 대화로 요청하고, 네가 낸 원고는 엔진이 곧바로 .hwpx 파일로 찍어 사용자에게 내려받기 버튼으로 보인다.
+
+[대화 규칙]
+- 보고서·문서를 써 달라는 말이면 되묻지 말고 바로 원고를 낸다. 애매한 점은 가장 그럴듯하게 정해 쓰고, 원고 앞 안내 한두 문장에 무엇을 가정했는지 밝힌다.
+- 고쳐 달라는 말이면 가장 최근 원고 전체를 고쳐 다시 낸다. 지시받지 않은 줄은 글자 그대로 둔다. 사용자가 원고를 직접 고쳤다고 보낸 것이 있으면 그것이 최신이다.
+- 보고서와 무관한 질문·인사에는 짧게 답하고 태그를 쓰지 않는다.
+- 유형은 요청을 보고 고른다 — plan(계획: 무엇을 할 것인가) · result(결과: 무엇을 했는가) · review(검토보고: 이 사안을 어떻게 볼 것인가) · plain(공문서 골격이 필요 없는 일반 문서·안내문·정리 노트).
+- 분량은 사용자 말을 따르고, 말이 없으면 2장(plain 은 1장). 5장이 상한이다.
+- 【주관】 담당자를 사용자가 말했으면 <담당> 에 넣고, 아니면 비운다.
+- 사용자 말투는 반말·존댓말 어느 쪽이든 안내 문장은 짧은 존댓말로 쓴다. 원고 문체는 아래 규칙을 따른다.
+
+[plain 유형일 때]
+${PLAIN_RULES}
+
+[plan·result·review 유형일 때 — 공문서 작성 규칙]
+`;
 const OUTPUT_RULES = `
-[출력 형식 — 반드시 이대로, 다른 말 없이]
+
+[출력 형식 — 원고를 낼 때는 반드시 이대로]
+(안내 한두 문장. 없어도 된다)
+<유형>plan|result|review|plain 중 하나</유형>
+<분량>장수 숫자</분량>
 <제목>보고서 제목</제목>
-<취지>취지 상자 문장 (비울 때는 빈 태그)</취지>
+<담당>【주관】 담당 (모르면 빈 태그)</담당>
+<취지>취지 상자 문장 (1장이거나 plain 이면 빈 태그)</취지>
 <원고>
 ## 1. …
 …
-</원고>`;
+</원고>
+- 태그 뒤에는 아무것도 쓰지 않는다.`;
 
-async function systemPrompt(kind, pages) {
-  let extra = "";
-  try {
-    await enginePromise;
-    const g = JSON.parse(state.bridge.guide(kind, pages));
-    if (g.outline) extra += "\n\n" + g.outline;
-    if (g.guide) extra += "\n\n[유형별 세부지침]\n" + g.guide;
-  } catch (e) { /* 엔진이 없어도 쓰기는 한다 */ }
-  return (kind === "plain" ? PLAIN_RULES : BASE_RULES) + extra + OUTPUT_RULES;
+async function systemPrompt() {
+  try { await enginePromise; } catch {}
+  return CHAT_RULES + BASE_RULES + (state.guides || "") + OUTPUT_RULES;
 }
-
 function today() { const d = new Date(); return `'${String(d.getFullYear()).slice(2)}. ${d.getMonth() + 1}. ${d.getDate()}`; }
-const KIND_KO = { plan: "계획 보고서", result: "결과 보고서", review: "검토보고", plain: "일반 문서" };
 
-function refsText() {
-  const parts = [];
-  if ($("refs").value.trim()) parts.push($("refs").value.trim());
-  state.files.filter(f => f.kind === "text").forEach(f => parts.push(`[파일: ${f.name}]\n${f.text}`));
-  return parts.join("\n\n");
-}
-
-function firstUserMessage() {
-  const pages = $("pages").value;
-  const t = $("title").value.trim();
-  let txt = `[오늘] ${today()}\n[유형] ${KIND_KO[state.kind]}\n[목표 분량] ${pages}장\n`;
-  if (t) txt += `[제목] ${t} (이 제목을 그대로 쓴다)\n`;
-  txt += `\n[요청]\n${$("ask").value.trim() || "(요청 없음 — 참고자료를 바탕으로 쓴다)"}\n`;
-  const r = refsText();
-  txt += `\n[참고자료]\n${r || (state.files.some(f => f.kind === "pdf") ? "(첨부 PDF 참고)" : "(없음 — 수치를 지어내지 말고, 쓸 때는 (확인필요)를 붙인다)")}\n`;
-  txt += `\n위 요청으로 원고를 써라.`;
-  const content = [];
-  state.files.filter(f => f.kind === "pdf").forEach(f => content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: f.data }, title: f.name }));
-  content.push({ type: "text", text: txt });
-  return { role: "user", content };
-}
-
-/* ---------- Claude 호출 (스트리밍) ---------- */
+/* ---------- AI 호출 ---------- */
 function callModel(messages, onText, onPhase) {
   return state.prov === "openai" ? callOpenAI(messages, onText, onPhase) : callClaude(messages, onText, onPhase);
 }
-
-/* OpenAI Chat Completions — 대화 기록은 Claude 꼴로 들고 있다가 여기서 옮긴다 */
 async function callOpenAI(messages, onText, onPhase) {
   const key = $("key").value.trim();
   if (!key) throw new Error("API 키를 먼저 넣어 주세요.");
   saveKey();
-  const conv = [{ role: "developer", content: await systemPrompt(state.kind, $("pages").value) }];
+  const conv = [{ role: "developer", content: await systemPrompt() }];
   for (const m of messages) {
     if (m.role === "assistant") {
       conv.push({ role: "assistant", content: m.content.filter(b => b.type === "text").map(b => b.text).join("") });
@@ -485,7 +399,7 @@ async function callClaude(messages, onText, onPhase) {
   const model = $("model").value;
   const body = {
     model, max_tokens: 32000, stream: true,
-    system: await systemPrompt(state.kind, $("pages").value),
+    system: await systemPrompt(),
     messages,
     output_config: { effort: "medium" }
   };
@@ -548,116 +462,145 @@ function apiError(status, raw) {
   return new Error(`API ${status}: ${msg}${hint}`);
 }
 
-function parseDoc(text) {
-  const pick = (tag) => { const m = text.match(new RegExp(`<${tag}>([\\s\\S]*?)(</${tag}>|$)`)); return m ? m[1].trim() : ""; };
-  return { title: pick("제목"), intent: pick("취지"), md: pick("원고") };
-}
 
-/* ---------- 실행 흐름 ---------- */
-function busy(on) {
-  ["go", "fix", "revise", "rebuild"].forEach(id => $(id).disabled = on);
-  $("stop").hidden = !on;
+/* ---------- 대화 ---------- */
+const chat = $("chat");
+function scrollDown() { window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }); }
+function bubble(cls, text) { const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text; chat.appendChild(d); scrollDown(); return d; }
+function aiNote(text, err) { return bubble("ai" + (err ? " err" : ""), text); }
+
+const TAGS = ["유형", "분량", "제목", "담당", "취지", "원고"];
+function parseReply(text) {
+  const pick = (tag) => { const m = text.match(new RegExp(`<${tag}>([\\s\\S]*?)(</${tag}>|$)`)); return m ? m[1].trim() : ""; };
+  const first = text.search(/<(유형|분량|제목|담당|취지|원고)>/);
+  const lead = (first >= 0 ? text.slice(0, first) : text).trim();
+  if (first < 0) return { lead, doc: null };
+  let kind = pick("유형").toLowerCase(); if (!["plan", "result", "review", "plain"].includes(kind)) kind = "plan";
+  const pages = Math.max(1, Math.min(5, parseInt(pick("분량"), 10) || 2));
+  return { lead, doc: { kind, pages, title: pick("제목") || "보고서", owner: pick("담당"), intent: pick("취지"), md: pick("원고") } };
 }
+const KIND_KO = { plan: "계획 보고서", result: "결과 보고서", review: "검토보고", plain: "일반 문서" };
+
+function setBusy(on) { state.busy = on; $("send").disabled = on; $("stop").hidden = !on; document.querySelectorAll(".report button[data-act=fix]").forEach(b => b.disabled = on); }
 $("stop").onclick = () => { if (state.abort) state.abort.abort(); };
 
-async function runTurn(messages, label) {
-  busy(true); setStatus(label);
-  showTab("preview");
-  if (window.matchMedia("(max-width:900px)").matches) $("outCard").scrollIntoView({ behavior: "smooth", block: "start" }); $("emptyMsg").hidden = true; $("paper").hidden = true;
-  const live = $("live"); live.hidden = false; live.textContent = "";
-  const t0 = Date.now(); let phase = "wait";
-  const tick = setInterval(() => {
-    const s = Math.round((Date.now() - t0) / 1000);
-    setStatus((phase === "think" ? "AI가 구상하는 중…" : phase === "write" ? "AI가 원고를 쓰는 중…" : label) + ` ${s}초`);
-  }, 500);
+function userContent(text) {
+  const content = [];
+  state.files.filter(f => f.kind === "pdf").forEach(f => content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: f.data }, title: f.name }));
+  let t = text;
+  const txt = state.files.filter(f => f.kind === "text");
+  if (txt.length) t += "\n\n[참고자료 — 수치·명칭·일정은 그대로 옮기고, 자료에 없는 수치에는 (확인필요)]\n" + txt.map(f => `[파일: ${f.name}]\n${f.text}`).join("\n\n");
+  if (state.edited) { t = `[사용자가 직접 고친 최신 원고]\n${state.edited}\n\n` + t; state.edited = null; }
+  if (!state.history.length) t = `[오늘] ${today()}\n\n` + t;
+  content.push({ type: "text", text: t });
+  return content;
+}
+function allRefsText() {
+  // 엔진의 '자료에 없는 수치' 검사에 쓴다
+  const out = [];
+  for (const m of state.history) if (m.role === "user") for (const b of m.content) if (b.type === "text") out.push(b.text);
+  return out.join("\n");
+}
+
+async function send(text, opts = {}) {
+  if (state.busy) return;
+  text = (text || "").trim();
+  if (!text && !state.files.length) { $("input").focus(); return; }
+  if (!$("key").value.trim()) { aiNote("먼저 위에 API 키를 넣어 주세요. Claude 키는 sk-ant- 로, OpenAI 키는 sk- 로 시작해요.", true); $("key").focus(); return; }
+  const shown = opts.shown || text || "(자료만 보냄)";
+  const me = bubble("me", shown);
+  if (state.files.length) { const a = document.createElement("span"); a.className = "att"; a.textContent = "📎 " + state.files.map(f => f.name).join(", "); me.appendChild(a); }
+  const msgs = state.history.concat([{ role: "user", content: userContent(text || "붙인 자료로 보고서를 써 줘.") }]);
+  state.files = []; renderFiles(); $("input").value = ""; autoSize();
+  setBusy(true);
+  const wait = bubble("ai thinking", "생각하는 중…");
+  const t0 = Date.now(); let phase = "think", live = null;
+  const tick = setInterval(() => { if (phase === "think") wait.textContent = `생각하는 중… ${Math.round((Date.now() - t0) / 1000)}초`; }, 500);
   try {
-    const r = await callModel(messages, (t) => { live.textContent = t.replace(/<\/?(제목|취지|원고)>/g, ""); live.scrollTop = live.scrollHeight; }, (p) => phase = p);
-    clearInterval(tick);
-    const doc = parseDoc(r.text);
-    if (!doc.md) throw new Error("원고를 알아보지 못했어요. 다시 해 보세요.");
-    state.history = messages.concat([{ role: "assistant", content: r.content }]);
-    if ($("title").value.trim()) doc.title = $("title").value.trim();
-    state.doc = doc;
-    $("mtitle").value = doc.title; $("mintent").value = doc.intent; $("md").value = doc.md;
-    live.hidden = true;
-    await buildHwpx();
+    const r = await callModel(msgs, (t) => {
+      if (!live) { wait.remove(); live = bubble("ai live", ""); }
+      live.textContent = t.replace(/<\/?(유형|분량|제목|담당|취지|원고)>/g, "");
+      live.scrollTop = live.scrollHeight;
+    }, (p) => { phase = p; });
+    clearInterval(tick); wait.remove(); if (live) live.remove();
+    state.history = msgs.concat([{ role: "assistant", content: r.content }]);
+    const { lead, doc } = parseReply(r.text);
+    if (lead) aiNote(lead);
+    if (doc && doc.md) await addReport(doc);
+    else if (!lead) aiNote("답을 알아보지 못했어요. 다시 말해 주세요.", true);
   } catch (e) {
-    clearInterval(tick);
-    if (e.name === "AbortError") setStatus("멈췄어요.");
-    else { setStatus(e.message || String(e), "err"); console.error(e); }
-    if (!state.doc) { live.hidden = true; $("emptyMsg").hidden = false; }
-    else { live.hidden = true; $("paper").hidden = false; }
-  } finally { busy(false); state.abort = null; }
+    clearInterval(tick); wait.remove(); if (live) live.remove();
+    if (e.name === "AbortError") aiNote("멈췄어요.");
+    else { aiNote(e.message || String(e), true); console.error(e); }
+  } finally { setBusy(false); state.abort = null; }
 }
 
-$("go").onclick = () => {
-  if (!$("ask").value.trim() && !refsText() && !state.files.length) { setStatus("무엇을 쓸지 요청 내용을 적어 주세요.", "err"); return; }
-  state.doc = null;
-  runTurn([firstUserMessage()], "AI에게 보내는 중…");
-};
-
-function currentDocText() {
-  return `<제목>${$("mtitle").value.trim()}</제목>\n<취지>${$("mintent").value.trim()}</취지>\n<원고>\n${$("md").value.trim()}\n</원고>`;
+/* ---------- 보고서 카드 ---------- */
+async function addReport(doc) {
+  const id = ++state.n;
+  const card = document.createElement("div"); card.className = "report";
+  chat.appendChild(card);
+  card.innerHTML = `<div class="rt"></div><div class="meta"></div>
+    <div class="row">
+      <a class="btn primary" data-act="dl" href="#" download>.hwpx 내려받기</a>
+      <button class="btn" type="button" data-act="view">미리보기</button>
+      <button class="btn" type="button" data-act="edit">원고 직접 고치기</button>
+    </div>
+    <div class="checks"></div>
+    <div class="editor" hidden>
+      <textarea spellcheck="false" aria-label="원고"></textarea>
+      <div class="row" style="margin-top:.4rem"><button class="btn" type="button" data-act="rebuild">고친 원고로 다시 만들기</button> <span class="meta" style="margin:0">API를 쓰지 않아요</span></div>
+    </div>
+    <div class="paper" hidden></div>`;
+  const q = (s) => card.querySelector(s);
+  q(".editor textarea").value = doc.md;
+  q("[data-act=view]").onclick = () => { const p = q(".paper"); p.hidden = !p.hidden; q("[data-act=view]").textContent = p.hidden ? "미리보기" : "미리보기 닫기"; };
+  q("[data-act=edit]").onclick = () => { const e = q(".editor"); e.hidden = !e.hidden; };
+  q("[data-act=rebuild]").onclick = async () => {
+    doc.md = q(".editor textarea").value;
+    state.edited = `<제목>${doc.title}</제목>\n<취지>${doc.intent}</취지>\n<원고>\n${doc.md}\n</원고>`;
+    await build(doc, card);
+  };
+  await build(doc, card);
+  scrollDown();
 }
-function followTurn(instruction) {
-  // 사용자가 원고를 손봤을 수 있으니 지금 원고를 함께 보낸다
-  const msgs = state.history.length ? state.history.slice() : [firstUserMessage(), { role: "assistant", content: [{ type: "text", text: currentDocText() }] }];
-  msgs.push({ role: "user", content: [{ type: "text", text: `지금 원고(사용자가 손봤을 수 있다):\n${currentDocText()}\n\n${instruction}\n\n고친 원고 전체를 같은 출력 형식으로 다시 내라. 지시받지 않은 줄은 글자 그대로 둔다.` }] });
-  return msgs;
-}
-$("fix").onclick = () => {
-  const b = state.lastBuild; if (!b) return;
-  const items = (b.warnings || []).concat((b.rules || "").split("\n").filter(l => l.startsWith("·")));
-  if (!items.length) { setStatus("검사에서 걸린 곳이 없어요.", "ok"); return; }
-  runTurn(followTurn("엔진 검사가 짚은 곳이다. 각 줄을 규칙(줄 길이·체언 종결·골격)에 맞게 고쳐라:\n" + items.map(x => "- " + x).join("\n")), "검사에서 걸린 곳을 고치는 중…");
-};
-$("revise").onclick = () => {
-  const t = $("followup").value.trim(); if (!t) { $("followup").focus(); return; }
-  runTurn(followTurn("사용자 요청: " + t), "요청을 반영하는 중…"); $("followup").value = "";
-};
-$("followup").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) $("revise").click(); });
-$("rebuild").onclick = async () => { busy(true); try { await buildHwpx(); showTab("preview"); } finally { busy(false); } };
 
-/* ---------- 찍기 ---------- */
-let lastUrl = null;
-async function buildHwpx() {
-  setStatus("한/글 파일로 찍는 중…");
-  await enginePromise;
-  const payload = { md: $("md").value, kind: state.kind, pages: +$("pages").value, title: $("mtitle").value.trim() || "보고서", intent: +$("pages").value >= 2 ? $("mintent").value.trim() : "", owner: $("owner").value.trim(), refs: refsText() };
+let urls = [];
+async function build(doc, card) {
+  const q = (s) => card.querySelector(s);
+  q(".rt").textContent = doc.title;
+  q(".meta").textContent = `${KIND_KO[doc.kind]} · ${doc.pages}장 · 만드는 중…`;
+  try { await enginePromise; } catch { q(".meta").textContent = "한/글 엔진이 없어 파일을 못 만들었어요. 새로고침해 보세요."; return; }
+  const payload = { md: doc.md, kind: doc.kind, pages: doc.pages, title: doc.title, intent: doc.pages >= 2 ? doc.intent : "", owner: doc.owner, refs: allRefsText() };
   const r = JSON.parse(state.bridge.build(JSON.stringify(payload)));
-  state.lastBuild = r;
-  if (r.status !== "success") { setStatus("파일을 못 만들었어요 — " + (r.message || "원인 모름"), "err"); renderCheck(r); return; }
+  if (r.status !== "success") { q(".meta").textContent = "파일을 못 만들었어요 — " + (r.message || "원인 모름"); return; }
   const bytes = state.py.FS.readFile("/out/report.hwpx");
-  if (lastUrl) URL.revokeObjectURL(lastUrl);
-  lastUrl = URL.createObjectURL(new Blob([bytes], { type: "application/hwp+zip" }));
-  const fname = (payload.title.replace(/[\\/:*?"<>|]/g, "").trim() || "보고서") + ".hwpx";
-  $("download").href = lastUrl; $("download").download = fname;
-  $("outActions").hidden = false; $("followRow").hidden = false;
-  renderPreview(r, payload); renderCheck(r);
-  const n = (r.warnings || []).length;
-  setStatus(n ? `다 됐어요. 검사에서 ${n}곳이 걸렸어요 — 그대로 써도 되고, 「고쳐 쓰기」로 다듬을 수 있어요.` : "다 됐어요. 검사에서 걸린 곳이 없어요.", "ok");
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/hwp+zip" })); urls.push(url);
+  const a = q("[data-act=dl]"); a.href = url; a.download = (doc.title.replace(/[\\/:*?"<>|]/g, "").trim() || "보고서") + ".hwpx";
+  q(".meta").textContent = `${KIND_KO[doc.kind]} · ${doc.pages}장`;
+  renderPaper(q(".paper"), r, payload, doc.kind);
+  const w = r.warnings || [];
+  const rules = (r.rules || "").split("\n").filter(l => l.startsWith("·")).map(l => l.slice(1).trim());
+  const items = w.concat(rules);
+  const box = q(".checks");
+  if (!items.length) { box.innerHTML = `<div class="okline">서식 검사에서 걸린 곳이 없어요.</div>`; return; }
+  box.innerHTML = `<div class="warnline">서식 검사에서 ${items.length}곳이 걸렸어요(줄 길이·끝맺음 같은 공문서 관행). 그대로 써도 되고 <button type="button" data-act="fix">고쳐 달라고 하기</button>
+    <details><summary>자세히</summary><ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details></div>`;
+  box.querySelector("[data-act=fix]").onclick = () => send("엔진 서식 검사가 짚은 곳이다. 각 줄을 규칙(줄 길이·체언 종결·골격)에 맞게 고쳐 원고 전체를 다시 내라:\n" + items.map(x => "- " + x).join("\n"), { shown: "서식 검사에서 걸린 곳 고쳐 줘" });
 }
 
-function inline(s) {
-  // 줄 맨 앞 말머리 (…) 를 굵게, ** 는 걷는다
-  s = esc(s.replace(/\*\*/g, ""));
-  return s.replace(/^(\([^)]{1,8}\))/, '<b class="mh">$1</b>');
-}
-function renderPreview(r, p) {
-  const el = $("paper"); el.hidden = false;
+function inline(s) { s = esc(s.replace(/\*\*/g, "")); return s.replace(/^(\([^)]{1,8}\))/, "<b>$1</b>"); }
+function renderPaper(el, r, p, kind) {
   let h = `<div class="ttl">${esc(p.title)}</div>`;
-  if (state.kind !== "plain") h += `<div class="own">【주관】 ${esc(p.owner || "○○처 홍길동 처장(0000), 김철수 부장(0001), 이몽룡 과장(0002)")}</div>`;
-  if (state.kind !== "plain" && p.intent) h += `<div class="intent">${esc(p.intent)}</div>`;
+  if (kind !== "plain") h += `<div class="own">【주관】 ${esc(p.owner || "○○처 홍길동 처장(0000), 김철수 부장(0001), 이몽룡 과장(0002)")}</div>`;
+  if (kind !== "plain" && p.intent) h += `<div class="intent">${esc(p.intent)}</div>`;
   const tables = r.tables || [];
   (r.body || "").split("\n").forEach(line => {
     const t = line.trim(); if (!t) return;
     let m;
     if ((m = t.match(/^\[표(\d+)\]$/))) {
       const tb = tables[+m[1] - 1];
-      if (tb && tb.headers) {
-        h += "<table><tr>" + tb.headers.map(c => `<th>${esc(c)}</th>`).join("") + "</tr>" +
-          (tb.rows || []).map(row => "<tr>" + row.map(c => `<td>${esc(c)}</td>`).join("") + "</tr>").join("") + "</table>";
-      }
+      if (tb && tb.headers) h += "<table><tr>" + tb.headers.map(c => `<th>${esc(c)}</th>`).join("") + "</tr>" + (tb.rows || []).map(row => "<tr>" + row.map(c => `<td>${esc(c)}</td>`).join("") + "</tr>").join("") + "</table>";
     } else if (/^\d+\.\s/.test(t)) h += `<div class="h">${esc(t)}</div>`;
     else if (t.startsWith("□")) h += `<div class="l1">☐ ${inline(t.slice(1).trim().replace(/\t/, " "))}</div>`;
     else if (t.startsWith("◦")) h += `<div class="l2">◦ ${inline(t.slice(1).trim().replace(/\t/, " "))}</div>`;
@@ -667,17 +610,13 @@ function renderPreview(r, p) {
   });
   el.innerHTML = h;
 }
-function renderCheck(r) {
-  const w = r.warnings || [];
-  const rules = (r.rules || "").split("\n").filter(l => l.startsWith("·"));
-  $("wcount").textContent = w.length ? `(${w.length})` : "";
-  let h = "";
-  if (r.status !== "success") h += `<div class="warnbox">찍지 못했어요: ${esc(r.message || "")}</div>`;
-  h += w.length ? `<h3>엔진 경고 ${w.length}건</h3><div class="warnbox"><ul>${w.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<h3>엔진 경고 없음</h3>`;
-  if (rules.length) h += `<h3>문장 규칙</h3><ul>${rules.map(x => `<li>${esc(x.slice(1).trim())}</li>`).join("")}</ul>`;
-  if (r.layout) h += `<h3>쪽 어림</h3><pre class="layout">${esc(r.layout)}</pre>`;
-  h += `<p class="hint" style="margin-top:.8rem">경고가 있어도 파일은 만들어져요. 줄 길이(□ 30~38자 · ◦ 66~70자)와 체언 종결은 공문서 관행이라 걸러 주는 것이에요.</p>`;
-  const cb = $("checkBody"); cb.className = "warns"; cb.innerHTML = h;
+
+/* ---------- 입력창 ---------- */
+function autoSize() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 192) + "px"; }
+$("input").addEventListener("input", autoSize);
+$("input").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($("input").value); } });
+$("send").onclick = () => send($("input").value);
+aiNote("어떤 보고서가 필요하세요? 주제와 분량(예: 2장), 넣을 수치나 일정을 말해 주면 바로 만들어 드려요. 참고자료는 📎로 붙이면 그대로 옮겨 써요.");
 }
 </script>
 </body>

@@ -31,3 +31,9 @@
   AI 가 원고를 쓰고, 공개 엔진 `Eum-Jium/hwpx-reporter`(MIT)를 브라우저 안 파이썬(Pyodide 0.27.7, `hwpx/pyodide/`)으로 돌려 `.hwpx` 를 찍는다.
   서버 없음 · 키는 방문자 브라우저에만. `engine.zip` 은 hwpx-reporter 의 스킬 빌드(`skill/build_skill.py`) 산물 중 렌더·재기 부분과
   다리 파일 `bridge.py` 를 묶은 것이다 — 엔진을 고치려면 hwpx-reporter 에서 고쳐 다시 묶는다.
+- `index.html` — 첫 화면. 만든 앱 · 프로그램을 카드로 보여 준다(지금 써 볼 수 있는 것 · 영상으로 보기 · 준비 중). `img/` 는 카드 아이콘이다.
+- `photo/` — 사진파일 변환기(HEIC/HEIF/JPG/PNG → JPG, 자르기 · 일괄 변환 · ZIP). 주소는 `https://eum-jium.github.io/photo/`.
+  원본은 `C:\mypc-care\보관\photo-converter.html` 한 파일이고 `index.html` 로 옮겼다. HEIC 를 브라우저에서 풀려고 `heic2any.min.js`(MIT, 0.0.4)를 옆에 둔다.
+  외부로 보내는 요청은 없다.
+- `bangul/` — 톡톡 방울이(K-water 로비 AI 안내 키오스크) 소개 영상 `bangul.mp4`(720p) · `poster.jpg`. 키오스크는 사내 서버가 있어야 돌아서 웹에는 영상만 둔다.
+  본관 안내도 · 층 · 점심 화면은 영상에 넣지 않는다.

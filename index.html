@@ -2,26 +2,267 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EumJium</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EumJium — 작은 앱 전시장</title>
+<meta name="description" content="직접 만든 작은 앱과 프로그램을 모아 둔 곳.">
+<meta property="og:title" content="EumJium — 작은 앱 전시장">
+<meta property="og:description" content="직접 만든 작은 앱과 프로그램을 모아 둔 곳.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
 <style>
-  body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1.25rem; color: #1a1a1a; background: #fff; line-height: 1.6; }
-  h1 { font-size: 1.6rem; }
-  a { color: #0a66c2; }
-  li { margin: .4rem 0; }
-  @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } a { color: #7ab8ff; } }
+  :root {
+    color-scheme: light dark;
+    --page: #f6f6f4; --card: #ffffff; --ink: #1a1a1a; --dim: #6b6b6b;
+    --line: rgba(0,0,0,.09); --chip: rgba(0,0,0,.05); --accent: #0a66c2; --accent-ink: #fff;
+    --soon: #9a9a9a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #111214; --card: #1b1c20; --ink: #ececec; --dim: #9a9ca3;
+      --line: rgba(255,255,255,.09); --chip: rgba(255,255,255,.07); --accent: #7ab8ff; --accent-ink: #0b1a2b;
+      --soon: #6d6f75;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink); line-height: 1.55;
+    font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    word-break: keep-all;
+  }
+  .wrap { max-width: 64rem; margin: 0 auto; padding: 3.5rem 1.25rem 3rem; }
+  header h1 { font-size: 2rem; margin: 0 0 .25rem; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--dim); }
+  h2 { font-size: 1rem; color: var(--dim); font-weight: 600; margin: 2.75rem 0 1rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1rem; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 1.25rem; display: flex; flex-direction: column; gap: .75rem;
+  }
+  .top { display: flex; gap: .85rem; align-items: center; }
+  .icon {
+    flex: none; width: 3rem; height: 3rem; border-radius: 12px; display: grid; place-items: center;
+    font-size: 1.6rem; background: var(--chip); overflow: hidden;
+  }
+  .icon img { width: 100%; height: 100%; display: block; }
+  .card h3 { margin: 0; font-size: 1.1rem; }
+  .tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .2rem; }
+  .tag { font-size: .75rem; color: var(--dim); background: var(--chip); border-radius: 999px; padding: .1rem .55rem; }
+  .desc { margin: 0; color: var(--ink); font-size: .95rem; flex: 1; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .btn {
+    display: inline-block; text-decoration: none; font-size: .88rem; font-weight: 600;
+    padding: .45rem .85rem; border-radius: 10px; border: 1px solid var(--line); color: var(--ink);
+  }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .btn:hover { filter: brightness(1.05); }
+  .card.soon { border-style: dashed; }
+  .card.soon .desc, .card.soon h3 { color: var(--dim); }
+  .soon-label { font-size: .8rem; color: var(--soon); font-weight: 600; }
+  footer { margin-top: 3.5rem; font-size: .85rem; color: var(--dim); display: flex; gap: 1rem; flex-wrap: wrap; }
+  footer a { color: var(--dim); }
+  .card.feature { flex-direction: row; gap: 1.5rem; align-items: center; }
+  .feature video { flex: none; width: 15rem; aspect-ratio: 9/16; border-radius: 14px; background: #000; display: block; }
+  .feature ol { margin: .25rem 0 0; padding-left: 1.2rem; color: var(--dim); font-size: .9rem; line-height: 1.7; }
+  @media (max-width: 40rem) { .card.feature { flex-direction: column; align-items: stretch; } .feature video { width: 100%; max-width: 20rem; margin: 0 auto; } }
 </style>
 </head>
 <body>
-<h1>EumJium</h1>
-<p>작은 앱을 만듭니다.</p>
-<ul>
-  <li><a href="https://apps.apple.com/kr/app/id6799269967">Tap Tennis Score</a> — 애플워치로 탭 한 번, 테니스 점수 (iOS · watchOS)</li>
-  <li><a href="/tuner/">튜너</a> — 소리를 내면 음을 알려주는 기타 · 바이올린 · 첼로 · 트럼펫 튜너 (웹 · Android)</li>
-  <li><a href="/tennis/">테니스 캘린더</a> — 2027 시즌 대회 일정, 응원하는 선수가 나오는 대회 · 대진표 (웹 · Android)</li>
-  <li><a href="/vocab/">52주 영단어</a> — TOEIC · IELTS 단어를 난이도 하 · 중 · 상으로, 하루 여섯 개씩 52주 (웹 · 무료)</li>
-  <li><a href="/subtitle/">들리는 대로 영어 자막</a> — PC에서 나는 소리를 받아 적어 화면 위에 영어 자막으로 띄운다 (Windows · NVIDIA 그래픽카드 필요)</li>
-</ul>
-<p><a href="/privacy">개인정보처리방침</a></p>
+<div class="wrap">
+  <header>
+    <h1>EumJium</h1>
+    <p>직접 만든 작은 앱과 프로그램을 모아 둔 곳입니다.</p>
+  </header>
+
+  <h2>지금 써 볼 수 있는 것</h2>
+  <div class="grid">
+
+    <article class="card">
+      <div class="top">
+        <div class="icon" aria-hidden="true">🎾</div>
+        <div>
+          <h3>테니스 캘린더</h3>
+          <div class="tags"><span class="tag">웹</span><span class="tag">Android</span></div>
+        </div>
+      </div>
+      <p class="desc">2027 시즌 대회 일정을 한눈에. 남녀 1~20위 선수가 나오는 대회와 대진표를 따라가 볼 수 있어요.</p>
+      <div class="actions">
+        <a class="btn primary" href="/tennis/">웹에서 열기</a>
+        <a class="btn" href="/tennis/tennis-1.0.apk">Android 설치 파일</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="top">
+        <div class="icon" aria-hidden="true">🎻</div>
+        <div>
+          <h3>튜너</h3>
+          <div class="tags"><span class="tag">웹</span><span class="tag">Android</span></div>
+        </div>
+      </div>
+      <p class="desc">소리를 내면 음을 알려주는 기타 · 바이올린 · 첼로 · 트럼펫 튜너. 설치 없이 바로 써요.</p>
+      <div class="actions">
+        <a class="btn primary" href="/tuner/">웹에서 열기</a>
+        <a class="btn" href="/tuner/tuner-0.7.apk">Android 설치 파일</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="top">
+        <div class="icon" aria-hidden="true">⌚</div>
+        <div>
+          <h3>Tap Tennis Score</h3>
+          <div class="tags"><span class="tag">iOS</span><span class="tag">watchOS</span></div>
+        </div>
+      </div>
+      <p class="desc">애플워치에서 탭 한 번으로 테니스 점수를 기록해요.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://apps.apple.com/kr/app/id6799269967">App Store</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="top">
+        <div class="icon" aria-hidden="true">📚</div>
+        <div>
+          <h3>52주 영단어</h3>
+          <div class="tags"><span class="tag">웹</span><span class="tag">무료</span><span class="tag">광고 없음</span></div>
+        </div>
+      </div>
+      <p class="desc">TOEIC · IELTS 단어를 난이도 하 · 중 · 상으로 나눠 하루 여섯 개씩 52주 동안 익혀요.</p>
+      <div class="actions">
+        <a class="btn primary" href="vocab/">웹에서 열기</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="top">
+        <div class="icon" aria-hidden="true">💬</div>
+        <div>
+          <h3>들리는 대로 영어 자막</h3>
+          <div class="tags"><span class="tag">Windows</span><span class="tag">NVIDIA GPU 필요</span></div>
+        </div>
+      </div>
+      <p class="desc">PC 스피커로 나가는 영어를 받아 적어 화면 맨 위에 자막으로 띄워요. 전부 내 PC 안에서 돌아요.</p>
+      <div class="actions">
+        <a class="btn primary" href="subtitle/">사양 보고 내려받기</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="top">
+        <div class="icon" aria-hidden="true">📄</div>
+        <div>
+          <h3>HWPX 보고서 도구</h3>
+          <div class="tags"><span class="tag">웹</span><span class="tag">내 API 키</span><span class="tag">Python</span></div>
+        </div>
+      </div>
+      <p class="desc">한/글 프로그램 없이 공공기관 표준서식 보고서(.hwpx)를 만들어요. AI는 내용만 쓰고 서식은 엔진이 맞춰요. 내 Claude·ChatGPT API 키를 붙여 넣으면 브라우저에서 바로 돼요.</p>
+      <div class="actions">
+        <a class="btn primary" href="hwpx/">브라우저에서 써 보기</a>
+        <a class="btn" href="https://github.com/Eum-Jium/hwpx-reporter">GitHub</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="top">
+        <div class="icon" aria-hidden="true">🧭</div>
+        <div>
+          <h3>Memtrail</h3>
+          <div class="tags"><span class="tag">AI 메모리</span><span class="tag">Python</span></div>
+        </div>
+      </div>
+      <p class="desc">AI와 나눈 대화를 내가 물을 때만 꺼내 오는 개인 메모리. 폰만 들고 있어도 "그때 왜 그렇게 정했지"를 찾아요.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/Eum-Jium/memtrail">GitHub에서 보기</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="top">
+        <div class="icon" aria-hidden="true">📸</div>
+        <div>
+          <h3>사진파일 변환기</h3>
+          <div class="tags"><span class="tag">웹</span><span class="tag">설치 없음</span><span class="tag">서버 없음</span></div>
+        </div>
+      </div>
+      <p class="desc">아이폰 HEIC 사진을 JPG로 바꿔요. 여러 장을 한 번에 바꾸고, 자르고, 「날짜_이름_번호(시각)」 양식으로 이름을 붙여 ZIP으로 받아요. 회사에서 사진 파일 바꾸기 편하게 쓰려고 만들었어요. 사진은 내 컴퓨터 밖으로 나가지 않아요.</p>
+      <div class="actions">
+        <a class="btn primary" href="photo/">브라우저에서 열기</a>
+      </div>
+    </article>
+
+  </div>
+
+  <h2>영상으로 보기</h2>
+  <article class="card feature">
+    <video src="bangul/bangul.mp4" poster="bangul/poster.jpg" controls muted playsinline loop preload="none"></video>
+    <div>
+      <div class="top" style="margin-bottom:.6rem">
+        <div class="icon" aria-hidden="true">💧</div>
+        <div>
+          <h3>톡톡 방울이</h3>
+          <div class="tags"><span class="tag">AI 에이전트</span><span class="tag">Claude</span><span class="tag">MCP 도구</span><span class="tag">키오스크</span></div>
+        </div>
+      </div>
+      <p class="desc">K-water 본사 로비에서 방문객을 맞는 AI 안내 키오스크예요. 말이나 글로 물으면 늘 켜져 있는 Claude 에이전트가 무엇을 말할지, 어떤 화면을 띄울지 스스로 골라 도구로 화면을 움직여요. 댐 수위 같은 숫자는 MyWater 실시간 자료에서 가져와요.</p>
+      <ol>
+        <li>물어보면 알려 줘요: 회사 소개, 실시간 댐 수위, 수돗물 만드는 과정</li>
+        <li>K-water AI 사업을 PT로 소개해요</li>
+        <li>이렇게 만들었어요: 받아쓰기·목소리는 OpenAI, 판단과 도구 호출은 Claude</li>
+        <li>같이 놀아요: 옷 갈아입기, 챌린지 춤, 포토방울</li>
+      </ol>
+      <p class="soon-label" style="margin:.6rem 0 0">현장 키오스크용이라 웹에서는 영상으로만 보여 드려요.</p>
+    </div>
+  </article>
+
+  <h2>준비 중</h2>
+  <div class="grid">
+
+    <article class="card soon">
+      <div class="top">
+        <div class="icon"><img src="img/magiccat.png" alt=""></div>
+        <div>
+          <h3>마법고양이 마을</h3>
+          <div class="tags"><span class="tag">iPad</span><span class="tag">게임</span></div>
+        </div>
+      </div>
+      <p class="desc">아이가 손으로 쓴 기획서와 그림으로 만든 포근한 마을 게임. 광고 · 결제 · 채팅 없이 안전하게 놀아요.</p>
+      <span class="soon-label">곧 공개</span>
+    </article>
+
+    <article class="card soon">
+      <div class="top">
+        <div class="icon"><img src="img/unicorns.png" alt=""></div>
+        <div>
+          <h3>유니콘의 나라</h3>
+          <div class="tags"><span class="tag">iPad</span><span class="tag">게임</span></div>
+        </div>
+      </div>
+      <p class="desc">유니콘 친구들이 사는 나라를 돌아다니며 노는 아이패드 게임이에요. 같은 와이파이의 아이패드 최대 4대가 함께 놀 수 있어요.</p>
+      <span class="soon-label">곧 공개</span>
+    </article>
+
+
+
+    <article class="card soon">
+      <div class="top">
+        <div class="icon" aria-hidden="true">🔍</div>
+        <div>
+          <h3>관 내부 점검 라벨링</h3>
+          <div class="tags"><span class="tag">웹</span><span class="tag">내 API 키</span></div>
+        </div>
+      </div>
+      <p class="desc">상수관 내시경 영상을 펼친 전개도에 부식 · 결절 구역을 AI가 먼저 칠하고 사람이 고쳐 확정해요. 보고서까지 한 화면에서.</p>
+      <span class="soon-label">곧 공개</span>
+    </article>
+
+  </div>
+
+  <footer>
+    <a href="/privacy/">개인정보처리방침</a>
+    <a href="/privacy/support/">지원</a>
+  </footer>
+</div>
 </body>
 </html>

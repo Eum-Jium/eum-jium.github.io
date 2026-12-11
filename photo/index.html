@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사진파일 변환기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 16px;
+    color: #2d3748;
+  }
+  .container {
+    max-width: 1500px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    padding: 14px 24px;
+    background: linear-gradient(135deg, #f7f8fc 0%, #eef0f7 100%);
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 16px 16px 0 0;
+    flex-shrink: 0;
+  }
+  .header-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .header-title { flex-shrink: 0; }
+  h1 { font-size: 20px; color: #1a202c; white-space: nowrap; }
+  .header-actions {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0 !important;
+    justify-content: flex-end;
+  }
+  .header-actions .quality-control {
+    flex: 0 1 280px;
+    min-width: 200px;
+    padding: 6px 12px;
+    background: #fff;
+  }
+  .header-actions button {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .subtitle { margin-top: 8px; color: #718096; font-size: 12px; line-height: 1.5; }
+  @media (max-width: 1100px) {
+    .header-actions { width: 100%; justify-content: flex-start; }
+  }
+  main {
+    padding: 16px 24px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ===== 2단 레이아웃 ===== */
+  .main-row {
+    display: flex;
+    gap: 16px;
+    align-items: stretch;
+    flex: 1;
+    min-height: 0;
+  }
+  .main-col {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .side-panel {
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: #f7fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .side-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .side-header .side-title { flex: 1; }
+  .side-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #4a5568;
+    letter-spacing: 0.04em;
+  }
+  .side-count {
+    font-size: 11px;
+    font-weight: 600;
+    color: #667eea;
+    padding: 2px 8px;
+    background: #edf2ff;
+    border-radius: 999px;
+  }
+  .side-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .side-empty {
+    padding: 30px 16px;
+    text-align: center;
+    color: #a0aec0;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 900px) {
+    .main-row { flex-direction: column; }
+    .side-panel { width: 100%; max-height: 240px; }
+  }
+
+  /* ===== 작업 영역 ===== */
+  .workspace {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .drop-zone {
+    border: 2px dashed #cbd5e0;
+    border-radius: 12px;
+    padding: 60px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #f7fafc;
+    user-select: none;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: #667eea;
+    background: #edf2ff;
+  }
+  .drop-zone-icon { font-size: 48px; margin-bottom: 12px; }
+  .drop-zone-text { font-size: 16px; color: #4a5568; margin-bottom: 4px; font-weight: 500; }
+  .drop-zone-sub { font-size: 12px; color: #a0aec0; }
+
+  .preview-stage {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .preview-stage.dragover {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+  }
+  .preview-toolbar {
+    padding: 10px 14px;
+    background: #f7fafc;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .preview-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #2d3748;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nav-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .nav-btn {
+    width: 28px; height: 28px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #4a5568;
+  }
+  .nav-btn:hover:not(:disabled) { background: #edf2f7; }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .nav-counter {
+    font-size: 12px;
+    color: #4a5568;
+    font-weight: 600;
+    min-width: 42px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .preview-canvas {
+    background: #1a202c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    height: 55vh;
+    min-height: 280px;
+    max-height: 560px;
+  }
+  .crop-image-wrap {
+    position: relative;
+    display: inline-block;
+    line-height: 0;
+    user-select: none;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .crop-image-wrap img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+  .crop-box {
+    position: absolute;
+    border: 2px solid #fff;
+    box-sizing: border-box;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.55);
+    cursor: move;
+    touch-action: none;
+  }
+  .crop-box::before, .crop-box::after {
+    content: '';
+    position: absolute;
+    background: rgba(255,255,255,0.4);
+    pointer-events: none;
+    top: 0; bottom: 0; width: 1px;
+  }
+  .crop-box::before { left: 33.333%; }
+  .crop-box::after  { left: 66.666%; }
+  .crop-grid-h {
+    position: absolute;
+    left: 0; right: 0; height: 1px;
+    background: rgba(255,255,255,0.4);
+    pointer-events: none;
+  }
+  .crop-grid-h.r1 { top: 33.333%; }
+  .crop-grid-h.r2 { top: 66.666%; }
+  .crop-handle {
+    position: absolute;
+    width: 14px; height: 14px;
+    background: #fff;
+    border: 2px solid #667eea;
+    border-radius: 50%;
+    box-sizing: border-box;
+    touch-action: none;
+  }
+  .crop-handle[data-pos="nw"] { top: -9px; left: -9px; cursor: nw-resize; }
+  .crop-handle[data-pos="n"]  { top: -9px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
+  .crop-handle[data-pos="ne"] { top: -9px; right: -9px; cursor: ne-resize; }
+  .crop-handle[data-pos="e"]  { top: 50%; right: -9px; transform: translateY(-50%); cursor: e-resize; }
+  .crop-handle[data-pos="se"] { bottom: -9px; right: -9px; cursor: se-resize; }
+  .crop-handle[data-pos="s"]  { bottom: -9px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+  .crop-handle[data-pos="sw"] { bottom: -9px; left: -9px; cursor: sw-resize; }
+  .crop-handle[data-pos="w"]  { top: 50%; left: -9px; transform: translateY(-50%); cursor: w-resize; }
+  .preview-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .preview-controls {
+    padding: 10px 14px;
+    background: #f7fafc;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .crop-info {
+    font-size: 12px;
+    color: #4a5568;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    padding: 6px 10px;
+    background: #fff;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+  }
+  .crop-aspects { display: flex; gap: 4px; flex-wrap: wrap; }
+  .crop-aspect-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #4a5568;
+    font-weight: 500;
+    font-family: inherit;
+  }
+  .crop-aspect-btn:hover { background: #edf2f7; }
+  .crop-aspect-btn.active { background: #667eea; color: #fff; border-color: #667eea; }
+  .controls-spacer { flex: 1; min-width: 1px; }
+
+  /* ===== 파일명 양식 ===== */
+  .naming-bar {
+    margin-top: 14px;
+    padding: 14px 16px;
+    background: #f7fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+  .header-naming {
+    margin-top: 12px;
+    background: #fff;
+  }
+  .naming-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .naming-row label {
+    font-size: 13px;
+    color: #4a5568;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .naming-row input[type="text"] {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px 12px;
+    font-size: 14px;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-family: inherit;
+    color: #2d3748;
+    background: #fff;
+    transition: border-color 0.15s;
+  }
+  .naming-row input[type="text"]:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+  }
+  .naming-format {
+    font-size: 13px;
+    color: #4c51bf;
+    padding: 8px 12px;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 6px;
+    font-family: "Consolas", "Courier New", monospace;
+    font-weight: 600;
+    max-width: 480px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ===== 액션 바 ===== */
+  .action-bar {
+    margin-top: 12px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .quality-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 220px;
+    padding: 10px 14px;
+    background: #f7fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+  }
+  .quality-control label { font-size: 13px; color: #4a5568; white-space: nowrap; font-weight: 500; }
+  .quality-control input[type="range"] { flex: 1; accent-color: #667eea; }
+  .quality-value {
+    min-width: 56px;
+    text-align: center;
+    font-weight: 700;
+    color: #fff;
+    background: #667eea;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .btn-primary { background: #667eea; color: white; }
+  .btn-primary:hover:not(:disabled) { background: #5568d3; transform: translateY(-1px); }
+  .btn-primary:disabled { background: #cbd5e0; cursor: not-allowed; transform: none; }
+  .btn-success { background: #10b981; color: white; }
+  .btn-success:hover:not(:disabled) { background: #059669; transform: translateY(-1px); }
+  .btn-success:disabled { background: #cbd5e0; cursor: not-allowed; transform: none; }
+  .btn-secondary { background: #e2e8f0; color: #4a5568; }
+  .btn-secondary:hover:not(:disabled) { background: #cbd5e0; }
+  .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: #4a5568; border: 1px solid #e2e8f0; }
+  .btn-ghost:hover:not(:disabled) { background: #f7fafc; }
+
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 14px;
+    display: none;
+  }
+  .progress-bar.show { display: block; }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    transition: width 0.3s;
+    width: 0%;
+  }
+
+  .notice {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.55;
+    display: none;
+  }
+  .notice.show { display: block; }
+  .notice-warn { background: #fef3c7; border-left: 4px solid #f59e0b; color: #78350f; }
+
+  /* ===== 파일 항목 ===== */
+  .file-item {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1px solid #fff;
+    border-radius: 8px;
+    margin-bottom: 5px;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .file-item:hover { background: #edf2f7; }
+  .file-item.active {
+    background: #edf2ff;
+    border-color: #667eea;
+  }
+  .file-thumb {
+    width: 36px; height: 36px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    display: flex; align-items: center; justify-content: center;
+    color: #718096;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-size: 16px;
+  }
+  .file-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name {
+    font-size: 12px; font-weight: 600; color: #2d3748;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .file-meta {
+    font-size: 10px; color: #a0aec0;
+    margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .file-status {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .status-pending { background: #edf2f7; color: #4a5568; }
+  .status-processing { background: #fef3c7; color: #92400e; }
+  .status-done { background: #d1fae5; color: #065f46; }
+  .status-error { background: #fee2e2; color: #991b1b; }
+  .item-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+    background: #f7fafc;
+    color: #4a5568;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    flex-shrink: 0;
+  }
+  .item-btn:hover { background: #edf2f7; }
+
+  .summary {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #edf2ff;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #4c51bf;
+    display: none;
+    line-height: 1.5;
+  }
+  .summary.show { display: block; }
+
+  footer {
+    padding: 10px 24px;
+    background: #f7fafc;
+    border-top: 1px solid #e2e8f0;
+    font-size: 11px;
+    color: #a0aec0;
+    text-align: center;
+    border-radius: 0 0 16px 16px;
+    flex-shrink: 0;
+  }
+
+  #fileInput { display: none; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-row">
+        <div class="header-title">
+          <h1>📸 사진파일변환기(HEIC/HEIF/JPG/PNG → JPG)</h1>
+        </div>
+        <div class="action-bar header-actions">
+          <div class="quality-control">
+            <label for="quality">JPG 품질</label>
+            <input type="range" id="quality" min="30" max="100" step="1" value="92">
+            <span class="quality-value" id="qualityValue">92%</span>
+          </div>
+          <button class="btn-primary" id="convertCurrentBtn" disabled>💾 변환 및 저장</button>
+          <button class="btn-success" id="convertAllBtn" disabled>🔄 일괄변환 및 저장</button>
+        </div>
+      </div>
+      <div class="naming-bar header-naming">
+        <div class="naming-row">
+          <label for="namePrefix">파일명</label>
+          <input type="text" id="namePrefix" placeholder="예: 안전점검 (비워두면 원본 이름 사용)" maxlength="40">
+          <span class="naming-format">YYMMDD_<b>이름</b>_N(HH시MM분).jpg</span>
+        </div>
+        <div class="naming-row" style="margin-top:8px">
+          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:#4a5568;font-size:13px;white-space:nowrap;padding:6px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px" title="체크하면 모든 파일에 적용 · 해제하면 모두 해제">
+            <input type="checkbox" id="overrideDateEnabled" style="accent-color:#667eea;cursor:pointer">
+            날짜시간 강제지정
+          </label>
+          <input type="date" id="overrideDate" style="padding:8px 10px;font-size:13px;border:1px solid #cbd5e0;border-radius:6px;font-family:inherit">
+          <input type="time" id="overrideTime" style="padding:8px 10px;font-size:13px;border:1px solid #cbd5e0;border-radius:6px;font-family:inherit">
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="main-row">
+        <!-- 왼쪽: 작업 영역 -->
+        <div class="main-col">
+          <div class="workspace" id="workspace">
+            <div class="drop-zone" id="dropZone">
+              <div class="drop-zone-icon">📁</div>
+              <div class="drop-zone-text">여기를 클릭하거나 파일을 끌어다 놓으세요</div>
+              <div class="drop-zone-sub">HEIC, HEIF, JPG, PNG · 여러 파일 동시 선택 가능</div>
+            </div>
+
+            <div class="preview-stage" id="previewStage" style="display:none">
+              <div class="preview-toolbar">
+                <div class="preview-name" id="previewName">파일명</div>
+                <div class="nav-group">
+                  <button class="nav-btn" id="navPrev" title="이전 사진">◀</button>
+                  <span class="nav-counter" id="navCounter">1 / 1</span>
+                  <button class="nav-btn" id="navNext" title="다음 사진">▶</button>
+                </div>
+                <button class="btn-ghost" id="addMoreBtn">＋ 파일 추가</button>
+                <button class="btn-ghost" id="removeCurrentBtn">현재 제거</button>
+              </div>
+              <div class="preview-canvas" id="previewCanvas">
+                <div class="crop-image-wrap" id="cropImageWrap" style="display:none">
+                  <img id="cropImage" alt="">
+                  <div class="crop-box" id="cropBox">
+                    <div class="crop-grid-h r1"></div>
+                    <div class="crop-grid-h r2"></div>
+                    <div class="crop-handle" data-pos="nw"></div>
+                    <div class="crop-handle" data-pos="n"></div>
+                    <div class="crop-handle" data-pos="ne"></div>
+                    <div class="crop-handle" data-pos="e"></div>
+                    <div class="crop-handle" data-pos="se"></div>
+                    <div class="crop-handle" data-pos="s"></div>
+                    <div class="crop-handle" data-pos="sw"></div>
+                    <div class="crop-handle" data-pos="w"></div>
+                  </div>
+                </div>
+                <div class="preview-loading" id="previewLoading">이미지 디코딩 중...</div>
+              </div>
+              <div class="preview-controls">
+                <div class="crop-info" id="cropInfo">선택: 0 × 0 px</div>
+                <div class="crop-aspects">
+                  <button class="crop-aspect-btn active" data-aspect="free">자유</button>
+                  <button class="crop-aspect-btn" data-aspect="1:1">1:1</button>
+                  <button class="crop-aspect-btn" data-aspect="4:3">4:3</button>
+                  <button class="crop-aspect-btn" data-aspect="3:4">3:4</button>
+                  <button class="crop-aspect-btn" data-aspect="16:9">16:9</button>
+                  <button class="crop-aspect-btn" data-aspect="9:16">9:16</button>
+                </div>
+                <button class="btn-primary" id="applyAspectAllBtn" title="현재 비율을 모든 파일에 적용" style="padding:6px 12px;font-size:12px">📐 비율 일괄적용</button>
+                <div class="controls-spacer"></div>
+                <button class="btn-ghost" id="cropResetBtn">자르기 초기화</button>
+              </div>
+            </div>
+          </div>
+
+          <input type="file" id="fileInput" multiple accept=".heic,.heif,.jpg,.jpeg,.png,image/*">
+
+          <div class="progress-bar" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+
+          <div class="notice notice-warn" id="libWarning">
+            ⚠️ 이 브라우저에서 HEIC 직접 디코딩이 지원되지 않습니다.<br>
+            ① <b>Windows 11</b>: Microsoft Store에서 <b>"HEIF 이미지 확장"</b> 설치 (무료)<br>
+            ② 또는 페이지를 새로 고침해 주세요(heic2any.min.js 를 이 페이지와 같은 폴더에서 불러옵니다)
+          </div>
+
+          <div class="summary" id="summary"></div>
+        </div>
+
+        <!-- 오른쪽: 파일 목록 사이드바 -->
+        <aside class="side-panel">
+          <div class="side-header">
+            <span class="side-title">📋 파일 목록</span>
+            <span class="side-count" id="sideCount">0개</span>
+            <button class="item-btn" id="clearBtn" disabled title="목록 비우기">🗑</button>
+          </div>
+          <div class="side-list" id="fileList">
+            <div class="side-empty" id="sideEmpty">
+              파일을 추가하면<br>여기에 표시됩니다
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <footer>
+      파일명 양식: <code>YYMMDD_이름_N(HH시MM분).jpg</code> · 날짜·시각은 사진의 EXIF 촬영시각을 우선 사용 · 모든 작업은 로컬에서 처리됩니다
+    </footer>
+  </div>
+
+<script src="./heic2any.min.js" onerror="window.__heicLibFailed=true"></script>
+<script>
+  /* ===== 요소 ===== */
+  const dropZone = document.getElementById('dropZone');
+  const previewStage = document.getElementById('previewStage');
+  const previewName = document.getElementById('previewName');
+  const previewLoading = document.getElementById('previewLoading');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const cropImageWrap = document.getElementById('cropImageWrap');
+  const cropImage = document.getElementById('cropImage');
+  const cropBox = document.getElementById('cropBox');
+  const cropInfo = document.getElementById('cropInfo');
+  const navPrev = document.getElementById('navPrev');
+  const navNext = document.getElementById('navNext');
+  const navCounter = document.getElementById('navCounter');
+  const addMoreBtn = document.getElementById('addMoreBtn');
+  const removeCurrentBtn = document.getElementById('removeCurrentBtn');
+  const cropResetBtn = document.getElementById('cropResetBtn');
+
+  const fileInput = document.getElementById('fileInput');
+  const qualitySlider = document.getElementById('quality');
+  const qualityValue = document.getElementById('qualityValue');
+  const namePrefixInput = document.getElementById('namePrefix');
+  const overrideDateEnabled = document.getElementById('overrideDateEnabled');
+  const overrideDateInput = document.getElementById('overrideDate');
+  const overrideTimeInput = document.getElementById('overrideTime');
+  const convertCurrentBtn = document.getElementById('convertCurrentBtn');
+  const convertAllBtn = document.getElementById('convertAllBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const progressBar = document.getElementById('progressBar');
+  const progressFill = document.getElementById('progressFill');
+  const libWarning = document.getElementById('libWarning');
+  const fileList = document.getElementById('fileList');
+  const sideCount = document.getElementById('sideCount');
+  const sideEmpty = document.getElementById('sideEmpty');
+  const summary = document.getElementById('summary');
+
+  /* ===== 상태 ===== */
+  let files = [];
+  let activeIndex = -1;
+  let heicNativeSupport = null;
+
+  const cropState = {
+    sourceUrl: null,
+    x: 0, y: 0, w: 0, h: 0,
+    imgW: 0, imgH: 0,
+    aspect: null,
+    drag: null,
+    startPx: 0, startPy: 0,
+    startBox: null,
+    ready: false
+  };
+
+  /* =====================================================
+     EXIF 촬영시각 파서 (JPEG + HEIC)
+     ===================================================== */
+  async function readExifDate(file) {
+    try {
+      // 첫 2MB 검색 (HEIC는 EXIF가 좀 뒤에 위치할 수 있음)
+      const sliceSize = Math.min(file.size, 2 * 1024 * 1024);
+      const slice = file.slice(0, sliceSize);
+      const buf = await slice.arrayBuffer();
+      const u8 = new Uint8Array(buf);
+
+      const candidates = [];
+      // 1) "Exif\0\0" 패턴 (JPEG의 APP1, HEIC의 EXIF 아이템 일부)
+      for (let i = 0; i < u8.length - 12; i++) {
+        if (u8[i] === 0x45 && u8[i+1] === 0x78 && u8[i+2] === 0x69 &&
+            u8[i+3] === 0x66 && u8[i+4] === 0x00 && u8[i+5] === 0x00) {
+          candidates.push(i + 6);
+        }
+      }
+      // 2) Exif 마커가 없어도 TIFF 매직 직접 검색 (HEIC 폴백)
+      for (let i = 0; i < u8.length - 8; i++) {
+        const isII = (u8[i] === 0x49 && u8[i+1] === 0x49 && u8[i+2] === 0x2A && u8[i+3] === 0x00);
+        const isMM = (u8[i] === 0x4D && u8[i+1] === 0x4D && u8[i+2] === 0x00 && u8[i+3] === 0x2A);
+        if (isII || isMM) candidates.push(i);
+      }
+
+      for (const tiffStart of candidates) {
+        const r = tryParseTiff(buf, u8, tiffStart);
+        if (r) return r;
+      }
+      return null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function tryParseTiff(buf, u8, tiffStart) {
+    try {
+      if (tiffStart + 8 > u8.length) return null;
+      const bo = String.fromCharCode(u8[tiffStart], u8[tiffStart+1]);
+      if (bo !== 'II' && bo !== 'MM') return null;
+      const little = (bo === 'II');
+      const dv = new DataView(buf);
+      const r16 = (o) => dv.getUint16(o, little);
+      const r32 = (o) => dv.getUint32(o, little);
+
+      if (r16(tiffStart + 2) !== 42) return null;
+      const ifd0Offset = tiffStart + r32(tiffStart + 4);
+      if (ifd0Offset + 2 > u8.length || ifd0Offset < tiffStart) return null;
+
+      const readIFD = (offset) => {
+        if (offset + 2 > u8.length) return [];
+        const cnt = r16(offset);
+        if (cnt > 1000 || offset + 2 + cnt * 12 > u8.length) return [];
+        const entries = [];
+        for (let i = 0; i < cnt; i++) {
+          const eo = offset + 2 + i * 12;
+          entries.push({
+            tag: r16(eo),
+            type: r16(eo + 2),
+            count: r32(eo + 4),
+            valueOffset: eo + 8
+          });
+        }
+        return entries;
+      };
+
+      const readAscii = (entry) => {
+        let vo = (entry.count <= 4) ? entry.valueOffset : tiffStart + r32(entry.valueOffset);
+        if (vo + entry.count > u8.length || vo < 0) return null;
+        let s = '';
+        for (let i = 0; i < entry.count - 1; i++) {
+          const c = u8[vo + i];
+          if (c === 0) break;
+          s += String.fromCharCode(c);
+        }
+        return s;
+      };
+
+      const ifd0 = readIFD(ifd0Offset);
+      if (ifd0.length === 0) return null;
+
+      // ExifSubIFD → DateTimeOriginal (0x9003)
+      const exifPtr = ifd0.find(e => e.tag === 0x8769);
+      if (exifPtr) {
+        const exifOff = tiffStart + r32(exifPtr.valueOffset);
+        const exifIFD = readIFD(exifOff);
+        const dtOrig = exifIFD.find(e => e.tag === 0x9003);
+        if (dtOrig) {
+          const p = parseExifDate(readAscii(dtOrig));
+          if (p) return p;
+        }
+        // DateTimeDigitized (0x9004)도 시도
+        const dtDig = exifIFD.find(e => e.tag === 0x9004);
+        if (dtDig) {
+          const p = parseExifDate(readAscii(dtDig));
+          if (p) return p;
+        }
+      }
+      // IFD0의 DateTime (0x0132) 폴백
+      const dt = ifd0.find(e => e.tag === 0x0132);
+      if (dt) {
+        const p = parseExifDate(readAscii(dt));
+        if (p) return p;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function parseExifDate(str) {
+    if (!str) return null;
+    const m = str.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+    if (!m) return null;
+    const y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+    if (y < 1990 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    return {
+      year: y, month: mo, day: d,
+      hour: parseInt(m[4], 10),
+      minute: parseInt(m[5], 10),
+      second: parseInt(m[6], 10)
+    };
+  }
+
+  // 전역 강제 지정 날짜·시각 가져오기 (체크박스 켜져있고 유효할 때만)
+  function getGlobalOverrideDate() {
+    if (!overrideDateEnabled.checked) return null;
+    return parseInputDateTime(overrideDateInput.value, overrideTimeInput.value);
+  }
+
+  function getFileDate(item) {
+    const ov = getGlobalOverrideDate();
+    if (ov) return ov;
+    if (item.exifDate) return item.exifDate;
+    const d = new Date(item.file.lastModified);
+    return {
+      year: d.getFullYear(),
+      month: d.getMonth() + 1,
+      day: d.getDate(),
+      hour: d.getHours(),
+      minute: d.getMinutes(),
+      second: d.getSeconds()
+    };
+  }
+
+  function parseInputDateTime(dStr, tStr) {
+    const dm = (dStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const tm = (tStr || '').match(/^(\d{2}):(\d{2})$/);
+    if (!dm || !tm) return null;
+    const y = parseInt(dm[1], 10), mo = parseInt(dm[2], 10), d = parseInt(dm[3], 10);
+    const h = parseInt(tm[1], 10), mi = parseInt(tm[2], 10);
+    if (y < 1990 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    if (h < 0 || h > 23 || mi < 0 || mi > 59) return null;
+    return { year: y, month: mo, day: d, hour: h, minute: mi, second: 0 };
+  }
+
+  // 입력칸 초기값을 오늘 날짜·현재 시각으로 채워둠
+  (function initOverrideInputs() {
+    const now = new Date();
+    overrideDateInput.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    overrideTimeInput.value = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  })();
+
+  function refreshAllAfterDateChange() {
+    updateNamingPreview();
+    renderFiles();
+  }
+  overrideDateEnabled.addEventListener('change', refreshAllAfterDateChange);
+  overrideDateInput.addEventListener('change', () => { if (overrideDateEnabled.checked) refreshAllAfterDateChange(); });
+  overrideTimeInput.addEventListener('change', () => { if (overrideDateEnabled.checked) refreshAllAfterDateChange(); });
+  overrideDateInput.addEventListener('input', () => { if (overrideDateEnabled.checked) refreshAllAfterDateChange(); });
+  overrideTimeInput.addEventListener('input', () => { if (overrideDateEnabled.checked) refreshAllAfterDateChange(); });
+
+  /* ===== 파일명 생성 ===== */
+  function sanitize(name) {
+    return name.replace(/[\\/:*?"<>|]/g, '_').trim();
+  }
+
+  function formatOutputName(item, seqNum) {
+    const namePrefix = sanitize(namePrefixInput.value);
+    if (!namePrefix) {
+      return item.file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    }
+    const d = getFileDate(item);
+    const yy = String(d.year).slice(-2);
+    const mm = String(d.month).padStart(2, '0');
+    const dd = String(d.day).padStart(2, '0');
+    const hh = String(d.hour).padStart(2, '0');
+    const min = String(d.minute).padStart(2, '0');
+    return `${yy}${mm}${dd}_${namePrefix}_${seqNum}(${hh}시${min}분).jpg`;
+  }
+
+  function updateNamingPreview() {
+    // 파일명 포맷 안내(naming-format span)를 활성 파일의 실제 결과 이름으로 교체
+    const span = document.querySelector('.naming-format');
+    if (!span) return;
+    if (activeIndex >= 0 && files[activeIndex]) {
+      const item = files[activeIndex];
+      const name = formatOutputName(item, activeIndex + 1);
+      span.textContent = name;
+      span.title = name;
+    } else {
+      span.innerHTML = 'YYMMDD_<b>이름</b>_N(HH시MM분).jpg';
+      span.title = '';
+    }
+  }
+  namePrefixInput.addEventListener('input', updateNamingPreview);
+
+  /* ===== 슬라이더 ===== */
+  qualitySlider.addEventListener('input', () => {
+    qualityValue.textContent = qualitySlider.value + '%';
+  });
+
+  /* ===== 드롭존 / 입력 ===== */
+  dropZone.addEventListener('click', () => fileInput.click());
+  addMoreBtn.addEventListener('click', () => fileInput.click());
+
+  function hdrgOver(e, t) { e.preventDefault(); t.classList.add('dragover'); }
+  function hdrgLeave(e, t) { t.classList.remove('dragover'); }
+  function hdrop(e, t) { e.preventDefault(); t.classList.remove('dragover'); addFiles(e.dataTransfer.files); }
+  dropZone.addEventListener('dragover', e => hdrgOver(e, dropZone));
+  dropZone.addEventListener('dragleave', e => hdrgLeave(e, dropZone));
+  dropZone.addEventListener('drop', e => hdrop(e, dropZone));
+  previewStage.addEventListener('dragover', e => hdrgOver(e, previewStage));
+  previewStage.addEventListener('dragleave', e => hdrgLeave(e, previewStage));
+  previewStage.addEventListener('drop', e => hdrop(e, previewStage));
+
+  fileInput.addEventListener('change', e => {
+    addFiles(e.target.files);
+    fileInput.value = '';
+  });
+
+  function addFiles(fileListObj) {
+    const wasEmpty = files.length === 0;
+    const newItems = [];
+    for (const file of fileListObj) {
+      const item = {
+        file,
+        status: 'pending',
+        blob: null,
+        outputName: null,
+        outputSize: null,
+        previewUrl: null,
+        error: null,
+        exifDate: null
+      };
+      files.push(item);
+      newItems.push(item);
+    }
+    newItems.forEach(item => {
+      readExifDate(item.file).then(d => {
+        item.exifDate = d;
+        updateNamingPreview();
+        renderFiles();
+      });
+    });
+
+    if (wasEmpty && files.length > 0) {
+      setActive(0);
+    } else {
+      renderFiles();
+      updateButtons();
+    }
+    updateNamingPreview();
+  }
+
+  function isHeicFile(file) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    return ext === 'heic' || ext === 'heif';
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function showEmptyState() { dropZone.style.display = 'block'; previewStage.style.display = 'none'; }
+  function showPreviewState() { dropZone.style.display = 'none'; previewStage.style.display = 'block'; }
+
+  async function setActive(idx) {
+    if (idx < 0 || idx >= files.length) return;
+
+    // 이전 활성 파일의 크롭 상태 저장
+    if (activeIndex >= 0 && activeIndex !== idx && cropState.ready && files[activeIndex]) {
+      saveCropToItem(files[activeIndex]);
+    }
+
+    activeIndex = idx;
+    const item = files[idx];
+
+    showPreviewState();
+    previewName.textContent = item.file.name;
+    updateNamingPreview();
+    cropImageWrap.style.display = 'none';
+    previewLoading.style.display = 'flex';
+    previewLoading.textContent = '이미지 디코딩 중...';
+    cropState.ready = false;
+    updateButtons();
+    renderFiles();
+
+    if (cropState.sourceUrl) {
+      URL.revokeObjectURL(cropState.sourceUrl);
+      cropState.sourceUrl = null;
+    }
+
+    try {
+      let blob;
+      if (isHeicFile(item.file)) {
+        if (heicNativeSupport === null) heicNativeSupport = await testNativeHeic(item.file);
+        if (heicNativeSupport) {
+          blob = item.file;
+        } else if (typeof heic2any !== 'undefined') {
+          previewLoading.textContent = 'HEIC 디코딩 중...';
+          const r = await heic2any({ blob: item.file, toType: 'image/jpeg', quality: 1.0 });
+          blob = Array.isArray(r) ? r[0] : r;
+        } else {
+          libWarning.classList.add('show');
+          throw new Error('HEIC 디코더 없음');
+        }
+      } else {
+        blob = item.file;
+      }
+      cropState.sourceUrl = URL.createObjectURL(blob);
+      cropImage.onload = () => {
+        previewLoading.style.display = 'none';
+        cropImageWrap.style.display = 'inline-block';
+        requestAnimationFrame(() => {
+          fitImageToCanvas();
+          cropState.imgW = cropImage.clientWidth;
+          cropState.imgH = cropImage.clientHeight;
+          cropState.ready = true;
+          restoreCropFromItem(item);
+          updateButtons();
+        });
+      };
+      cropImage.onerror = () => {
+        previewLoading.style.display = 'flex';
+        previewLoading.textContent = '이미지 로드 실패';
+      };
+      cropImage.src = cropState.sourceUrl;
+    } catch (err) {
+      previewLoading.textContent = '오류: ' + err.message;
+    }
+  }
+
+  // 캔버스 크기에 맞춰 이미지 크기 동적 조정 (비율 유지)
+  function fitImageToCanvas() {
+    if (!cropImage.naturalWidth || !cropImage.naturalHeight) return;
+    const cs = window.getComputedStyle(previewCanvas);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const cw = previewCanvas.clientWidth - padX;
+    const ch = previewCanvas.clientHeight - padY;
+    if (cw <= 0 || ch <= 0) return;
+    const natW = cropImage.naturalWidth;
+    const natH = cropImage.naturalHeight;
+    const scale = Math.min(cw / natW, ch / natH);
+    if (scale <= 0) return;
+    cropImage.style.width = (natW * scale) + 'px';
+    cropImage.style.height = (natH * scale) + 'px';
+  }
+
+  // 창 크기 변경 시 이미지 재조정 + 크롭 박스 좌표 재계산
+  window.addEventListener('resize', () => {
+    if (!cropState.ready) return;
+    if (activeIndex >= 0) saveCropToItem(files[activeIndex]);
+    fitImageToCanvas();
+    cropState.imgW = cropImage.clientWidth;
+    cropState.imgH = cropImage.clientHeight;
+    if (activeIndex >= 0) restoreCropFromItem(files[activeIndex]);
+  });
+
+  async function testNativeHeic(file) {
+    return new Promise(resolve => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(true); };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(false); };
+      img.src = url;
+    });
+  }
+
+  function resetCropBox() {
+    // 기본: 사진 전체 선택
+    cropState.x = 0;
+    cropState.y = 0;
+    cropState.w = cropState.imgW;
+    cropState.h = cropState.imgH;
+    if (cropState.aspect) applyAspectToBox();
+    updateCropBox();
+  }
+
+  // 활성 파일에 현재 크롭을 자연 픽셀 좌표로 저장
+  function saveCropToItem(item) {
+    if (!item || !cropState.ready) return;
+    if (!cropImage.naturalWidth || !cropImage.clientWidth) return;
+    const sc = cropImage.naturalWidth / cropImage.clientWidth;
+    item.cropNatural = {
+      x: cropState.x * sc,
+      y: cropState.y * sc,
+      w: cropState.w * sc,
+      h: cropState.h * sc,
+      aspect: cropState.aspect
+    };
+  }
+
+  // 종횡비 버튼 활성 상태 동기화
+  function syncAspectButtons() {
+    document.querySelectorAll('.crop-aspect-btn').forEach(b => {
+      const ba = b.dataset.aspect;
+      let active = false;
+      if (ba === 'free' && !cropState.aspect) active = true;
+      else if (ba !== 'free' && cropState.aspect) {
+        const [aw, ah] = ba.split(':').map(Number);
+        if (Math.abs(cropState.aspect - aw/ah) < 0.01) active = true;
+      }
+      b.classList.toggle('active', active);
+    });
+  }
+
+  // 저장된 크롭을 표시 좌표로 복원
+  function restoreCropFromItem(item) {
+    if (!item || !item.cropNatural || !cropImage.naturalWidth) {
+      resetCropBox();
+      syncAspectButtons();
+      return;
+    }
+    const cn = item.cropNatural;
+    // 비율만 적용된 마커: 현재 사진 크기에 맞춰 가장 큰 박스 계산
+    if (cn.aspectOnly) {
+      cropState.aspect = cn.aspect || null;
+      if (cn.aspect) {
+        applyAspectToBox();
+      } else {
+        cropState.x = 0; cropState.y = 0;
+        cropState.w = cropState.imgW; cropState.h = cropState.imgH;
+      }
+      updateCropBox();
+      syncAspectButtons();
+      return;
+    }
+    const sc = cropImage.clientWidth / cropImage.naturalWidth;
+    cropState.x = cn.x * sc;
+    cropState.y = cn.y * sc;
+    cropState.w = cn.w * sc;
+    cropState.h = cn.h * sc;
+    cropState.aspect = cn.aspect || null;
+    if (cropState.x < 0) cropState.x = 0;
+    if (cropState.y < 0) cropState.y = 0;
+    if (cropState.w < 20) cropState.w = 20;
+    if (cropState.h < 20) cropState.h = 20;
+    if (cropState.x + cropState.w > cropState.imgW) cropState.w = cropState.imgW - cropState.x;
+    if (cropState.y + cropState.h > cropState.imgH) cropState.h = cropState.imgH - cropState.y;
+    updateCropBox();
+    syncAspectButtons();
+  }
+
+  function updateCropBox() {
+    cropBox.style.left = cropState.x + 'px';
+    cropBox.style.top = cropState.y + 'px';
+    cropBox.style.width = cropState.w + 'px';
+    cropBox.style.height = cropState.h + 'px';
+    if (cropImage.naturalWidth && cropImage.clientWidth) {
+      const sc = cropImage.naturalWidth / cropImage.clientWidth;
+      cropInfo.textContent = `선택: ${Math.round(cropState.w * sc)} × ${Math.round(cropState.h * sc)} px`;
+    }
+  }
+
+  function applyAspectToBox() {
+    const a = cropState.aspect;
+    if (!a) return;
+    // 원본 사진 크기를 기준으로 비율에 맞는 가장 큰 영역을 가운데 정렬
+    const imgW = cropState.imgW;
+    const imgH = cropState.imgH;
+    let w, h;
+    if (imgW / imgH > a) {
+      // 이미지가 비율보다 가로로 더 김 → 높이 기준으로 폭 계산
+      h = imgH;
+      w = h * a;
+    } else {
+      // 이미지가 비율보다 세로로 더 김 → 폭 기준으로 높이 계산
+      w = imgW;
+      h = w / a;
+    }
+    cropState.x = (imgW - w) / 2;
+    cropState.y = (imgH - h) / 2;
+    cropState.w = w;
+    cropState.h = h;
+  }
+
+  document.querySelectorAll('.crop-aspect-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.crop-aspect-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const a = btn.dataset.aspect;
+      if (a === 'free') {
+        // 자유: 이전 비율 무시하고 사진 전체로 리셋
+        cropState.aspect = null;
+        if (cropState.ready) {
+          cropState.x = 0;
+          cropState.y = 0;
+          cropState.w = cropState.imgW;
+          cropState.h = cropState.imgH;
+          updateCropBox();
+        }
+      } else {
+        const [aw, ah] = a.split(':').map(Number);
+        cropState.aspect = aw / ah;
+        if (cropState.ready) { applyAspectToBox(); updateCropBox(); }
+      }
+      if (activeIndex >= 0) saveCropToItem(files[activeIndex]);
+    });
+  });
+
+  function onCropPointerDown(e) {
+    if (!cropState.ready) return;
+    const t = e.target;
+    let mode = null;
+    if (t.classList.contains('crop-handle')) mode = t.dataset.pos;
+    else if (t === cropBox || t.parentElement === cropBox) mode = 'move';
+    else return;
+    e.preventDefault();
+    cropState.drag = mode;
+    cropState.startPx = e.clientX; cropState.startPy = e.clientY;
+    cropState.startBox = { x: cropState.x, y: cropState.y, w: cropState.w, h: cropState.h };
+    document.addEventListener('pointermove', onCropPointerMove);
+    document.addEventListener('pointerup', onCropPointerUp);
+    document.addEventListener('pointercancel', onCropPointerUp);
+  }
+
+  function onCropPointerMove(e) {
+    if (!cropState.drag) return;
+    e.preventDefault();
+    const dx = e.clientX - cropState.startPx;
+    const dy = e.clientY - cropState.startPy;
+    const init = cropState.startBox;
+    const imgW = cropState.imgW, imgH = cropState.imgH;
+    const minSize = 20;
+    const mode = cropState.drag;
+    let nx = init.x, ny = init.y, nw = init.w, nh = init.h;
+
+    if (mode === 'move') {
+      nx = Math.max(0, Math.min(imgW - init.w, init.x + dx));
+      ny = Math.max(0, Math.min(imgH - init.h, init.y + dy));
+    } else {
+      if (mode.includes('w')) { nx = init.x + dx; nw = init.w - dx; }
+      if (mode.includes('e')) { nw = init.w + dx; }
+      if (mode.includes('n')) { ny = init.y + dy; nh = init.h - dy; }
+      if (mode.includes('s')) { nh = init.h + dy; }
+      if (nw < minSize) { if (mode.includes('w')) nx = init.x + init.w - minSize; nw = minSize; }
+      if (nh < minSize) { if (mode.includes('n')) ny = init.y + init.h - minSize; nh = minSize; }
+      if (nx < 0) { nw += nx; nx = 0; }
+      if (ny < 0) { nh += ny; ny = 0; }
+      if (nx + nw > imgW) nw = imgW - nx;
+      if (ny + nh > imgH) nh = imgH - ny;
+      if (cropState.aspect) {
+        const a = cropState.aspect;
+        if (mode === 'n' || mode === 's') {
+          const newW = nh * a;
+          nx = init.x + (init.w - newW) / 2; nw = newW;
+        } else if (mode === 'e' || mode === 'w') {
+          const newH = nw / a;
+          ny = init.y + (init.h - newH) / 2; nh = newH;
+        } else {
+          if (Math.abs(nw - init.w) >= Math.abs(nh - init.h)) {
+            nh = nw / a;
+            if (mode.includes('n')) ny = init.y + init.h - nh;
+          } else {
+            nw = nh * a;
+            if (mode.includes('w')) nx = init.x + init.w - nw;
+          }
+        }
+        if (nx < 0) nx = 0;
+        if (ny < 0) ny = 0;
+        if (nx + nw > imgW) { nw = imgW - nx; nh = nw / a; }
+        if (ny + nh > imgH) { nh = imgH - ny; nw = nh * a; }
+      }
+    }
+    cropState.x = nx; cropState.y = ny; cropState.w = nw; cropState.h = nh;
+    updateCropBox();
+  }
+
+  function onCropPointerUp() {
+    cropState.drag = null;
+    document.removeEventListener('pointermove', onCropPointerMove);
+    document.removeEventListener('pointerup', onCropPointerUp);
+    document.removeEventListener('pointercancel', onCropPointerUp);
+    // 변경된 크롭 상태를 활성 파일에 저장
+    if (activeIndex >= 0) saveCropToItem(files[activeIndex]);
+  }
+  cropBox.addEventListener('pointerdown', onCropPointerDown);
+
+  /* ===== 네비게이션 ===== */
+  navPrev.addEventListener('click', () => { if (activeIndex > 0) setActive(activeIndex - 1); });
+  navNext.addEventListener('click', () => { if (activeIndex < files.length - 1) setActive(activeIndex + 1); });
+  removeCurrentBtn.addEventListener('click', () => {
+    if (activeIndex < 0) return;
+    const item = files[activeIndex];
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    files.splice(activeIndex, 1);
+    if (files.length === 0) {
+      activeIndex = -1; cropState.ready = false; showEmptyState();
+      renderFiles(); updateButtons(); updateNamingPreview();
+    } else {
+      setActive(Math.min(activeIndex, files.length - 1));
+    }
+  });
+  cropResetBtn.addEventListener('click', () => {
+    if (!cropState.ready) return;
+    resetCropBox();
+    if (activeIndex >= 0) saveCropToItem(files[activeIndex]);
+  });
+
+  // 비율 일괄 적용: 현재 선택된 비율을 모든 파일에 적용
+  const applyAspectAllBtn = document.getElementById('applyAspectAllBtn');
+  applyAspectAllBtn.addEventListener('click', () => {
+    if (files.length === 0) return;
+    const a = cropState.aspect;
+    // 현재 활성 파일에는 즉시 적용 후 저장
+    if (activeIndex >= 0 && cropState.ready) {
+      if (a) applyAspectToBox();
+      else { cropState.x = 0; cropState.y = 0; cropState.w = cropState.imgW; cropState.h = cropState.imgH; }
+      updateCropBox();
+      saveCropToItem(files[activeIndex]);
+    }
+    // 나머지 파일은 비율-only 마커로 저장 (다음 활성 시 자기 사진 크기에 맞춰 계산)
+    for (let i = 0; i < files.length; i++) {
+      if (i === activeIndex) continue;
+      files[i].cropNatural = { aspectOnly: true, aspect: a };
+    }
+    // 피드백
+    applyAspectAllBtn.textContent = '✓ 적용됨';
+    setTimeout(() => { applyAspectAllBtn.textContent = '📐 비율 일괄적용'; }, 900);
+  });
+
+  /* ===== 변환 ===== */
+  function canvasConvert(file, quality) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        canvas.toBlob(blob => {
+          URL.revokeObjectURL(url);
+          if (blob) resolve(blob); else reject(new Error('Canvas 변환 실패'));
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이미지 디코딩 실패')); };
+      img.src = url;
+    });
+  }
+
+  /* ===== ZIP 생성기 (STORE 방식, 외부 라이브러리 없음) ===== */
+  const CRC32_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let j = 0; j < 8; j++) {
+        c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      t[i] = c;
+    }
+    return t;
+  })();
+  function crc32(buf) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) {
+      crc = CRC32_TABLE[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  function dosDateTime(d = new Date()) {
+    const time = ((d.getHours() & 0x1f) << 11) | ((d.getMinutes() & 0x3f) << 5) | ((Math.floor(d.getSeconds() / 2)) & 0x1f);
+    const date = (((d.getFullYear() - 1980) & 0x7f) << 9) | (((d.getMonth() + 1) & 0xf) << 5) | (d.getDate() & 0x1f);
+    return { time, date };
+  }
+  function makeZip(entries) {
+    // entries: [{name: string, data: Uint8Array}, ...]
+    const encoder = new TextEncoder();
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+    const { time, date } = dosDateTime();
+    for (const f of entries) {
+      const nameBytes = encoder.encode(f.name);
+      const data = f.data;
+      const crc = crc32(data);
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const ldv = new DataView(lh.buffer);
+      ldv.setUint32(0, 0x04034b50, true);
+      ldv.setUint16(4, 20, true);
+      ldv.setUint16(6, 0x0800, true); // UTF-8 파일명 플래그
+      ldv.setUint16(8, 0, true);      // STORE (무압축)
+      ldv.setUint16(10, time, true);
+      ldv.setUint16(12, date, true);
+      ldv.setUint32(14, crc, true);
+      ldv.setUint32(18, data.length, true);
+      ldv.setUint32(22, data.length, true);
+      ldv.setUint16(26, nameBytes.length, true);
+      ldv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+      chunks.push(lh);
+      chunks.push(data);
+      central.push({ name: nameBytes, crc, size: data.length, offset, time, date });
+      offset += lh.length + data.length;
+    }
+    const centralStart = offset;
+    for (const e of central) {
+      const cdh = new Uint8Array(46 + e.name.length);
+      const cdv = new DataView(cdh.buffer);
+      cdv.setUint32(0, 0x02014b50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0x0800, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint16(12, e.time, true);
+      cdv.setUint16(14, e.date, true);
+      cdv.setUint32(16, e.crc, true);
+      cdv.setUint32(20, e.size, true);
+      cdv.setUint32(24, e.size, true);
+      cdv.setUint16(28, e.name.length, true);
+      cdv.setUint16(30, 0, true);
+      cdv.setUint16(32, 0, true);
+      cdv.setUint16(34, 0, true);
+      cdv.setUint16(36, 0, true);
+      cdv.setUint32(38, 0, true);
+      cdv.setUint32(42, e.offset, true);
+      cdh.set(e.name, 46);
+      chunks.push(cdh);
+      offset += cdh.length;
+    }
+    const eocd = new Uint8Array(22);
+    const edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(4, 0, true);
+    edv.setUint16(6, 0, true);
+    edv.setUint16(8, central.length, true);
+    edv.setUint16(10, central.length, true);
+    edv.setUint32(12, offset - centralStart, true);
+    edv.setUint32(16, centralStart, true);
+    edv.setUint16(20, 0, true);
+    chunks.push(eocd);
+    return new Blob(chunks, { type: 'application/zip' });
+  }
+  function makeZipFileName() {
+    const np = sanitize(namePrefixInput.value) || '사진변환';
+    const d = new Date();
+    const yy = String(d.getFullYear()).slice(-2);
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    return `${np}_${yy}${mm}${dd}_${hh}${mi}.zip`;
+  }
+
+  async function convertFileToJpg(file, quality) {
+    if (isHeicFile(file)) {
+      if (heicNativeSupport === null) heicNativeSupport = await testNativeHeic(file);
+      if (heicNativeSupport) {
+        try { return await canvasConvert(file, quality); }
+        catch (e) { heicNativeSupport = false; }
+      }
+      if (typeof heic2any !== 'undefined') {
+        const r = await heic2any({ blob: file, toType: 'image/jpeg', quality });
+        return Array.isArray(r) ? r[0] : r;
+      }
+      throw new Error('HEIC 디코더 없음');
+    }
+    return await canvasConvert(file, quality);
+  }
+
+  // 일괄 변환용: 각 파일의 cropNatural(명시 좌표 또는 aspectOnly)을 실제 자연 픽셀에 적용
+  async function convertItemWithCrop(item, quality) {
+    const cn = item.cropNatural;
+    // 크롭 설정이 없으면 그냥 단순 변환
+    if (!cn) return await convertFileToJpg(item.file, quality);
+
+    // 디코드된 blob 확보 (HEIC면 미리 변환)
+    let decodedBlob;
+    if (isHeicFile(item.file)) {
+      if (heicNativeSupport === null) heicNativeSupport = await testNativeHeic(item.file);
+      if (heicNativeSupport) {
+        decodedBlob = item.file;
+      } else if (typeof heic2any !== 'undefined') {
+        const r = await heic2any({ blob: item.file, toType: 'image/jpeg', quality: 1.0 });
+        decodedBlob = Array.isArray(r) ? r[0] : r;
+      } else {
+        throw new Error('HEIC 디코더 없음');
+      }
+    } else {
+      decodedBlob = item.file;
+    }
+
+    const url = URL.createObjectURL(decodedBlob);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = () => reject(new Error('이미지 로드 실패'));
+        i.src = url;
+      });
+      const natW = img.naturalWidth, natH = img.naturalHeight;
+      let sx, sy, sw, sh;
+      if (cn.aspectOnly) {
+        if (cn.aspect) {
+          const a = cn.aspect;
+          if (natW / natH > a) { sh = natH; sw = sh * a; }
+          else { sw = natW; sh = sw / a; }
+          sx = (natW - sw) / 2; sy = (natH - sh) / 2;
+        } else {
+          sx = 0; sy = 0; sw = natW; sh = natH;
+        }
+      } else {
+        sx = cn.x; sy = cn.y; sw = cn.w; sh = cn.h;
+      }
+      sx = Math.max(0, Math.round(sx));
+      sy = Math.max(0, Math.round(sy));
+      sw = Math.min(natW - sx, Math.round(sw));
+      sh = Math.min(natH - sy, Math.round(sh));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = sw; canvas.height = sh;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, sw, sh);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      return await new Promise((resolve, reject) => {
+        canvas.toBlob(b => b ? resolve(b) : reject(new Error('변환 실패')), 'image/jpeg', quality);
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // 현재 파일 변환·저장 (크롭 영역 적용)
+  convertCurrentBtn.addEventListener('click', () => {
+    if (activeIndex < 0 || !cropState.ready) return;
+    const item = files[activeIndex];
+    const sc = cropImage.naturalWidth / cropImage.clientWidth;
+    const sx = Math.max(0, Math.round(cropState.x * sc));
+    const sy = Math.max(0, Math.round(cropState.y * sc));
+    const sw = Math.min(cropImage.naturalWidth - sx, Math.round(cropState.w * sc));
+    const sh = Math.min(cropImage.naturalHeight - sy, Math.round(cropState.h * sc));
+    const canvas = document.createElement('canvas');
+    canvas.width = sw; canvas.height = sh;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, sw, sh);
+    ctx.drawImage(cropImage, sx, sy, sw, sh, 0, 0, sw, sh);
+    const quality = parseInt(qualitySlider.value, 10) / 100;
+    canvas.toBlob(blob => {
+      if (!blob) { alert('변환 실패'); return; }
+      const fname = formatOutputName(item, activeIndex + 1);
+      triggerDownload(blob, fname);
+      item.blob = blob;
+      item.outputName = fname;
+      item.outputSize = blob.size;
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      item.previewUrl = URL.createObjectURL(blob);
+      item.status = 'done';
+      renderFiles();
+      updateButtons();
+    }, 'image/jpeg', quality);
+  });
+
+  convertAllBtn.addEventListener('click', async () => {
+    convertAllBtn.disabled = true;
+    progressBar.classList.add('show');
+    progressFill.style.width = '0%';
+    const quality = parseInt(qualitySlider.value, 10) / 100;
+    let processed = 0;
+    const toProcess = files.map((f, i) => ({ item: f, idx: i })).filter(o => o.item.status === 'pending');
+    const zipEntries = [];
+    const usedNames = new Set();
+    for (const { item, idx } of toProcess) {
+      item.status = 'processing';
+      renderFiles();
+      try {
+        const blob = await convertItemWithCrop(item, quality);
+        item.blob = blob;
+        item.outputSize = blob.size;
+        let name = formatOutputName(item, idx + 1);
+        // ZIP 내부 이름 중복 방지
+        if (usedNames.has(name)) {
+          const base = name.replace(/\.jpg$/i, '');
+          let k = 2;
+          while (usedNames.has(`${base}_${k}.jpg`)) k++;
+          name = `${base}_${k}.jpg`;
+        }
+        usedNames.add(name);
+        item.outputName = name;
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+        item.previewUrl = URL.createObjectURL(blob);
+        item.status = 'done';
+        const buf = await blob.arrayBuffer();
+        zipEntries.push({ name, data: new Uint8Array(buf) });
+      } catch (err) {
+        item.status = 'error';
+        item.error = err.message;
+        if (err.message === 'HEIC 디코더 없음') libWarning.classList.add('show');
+      }
+      processed++;
+      progressFill.style.width = (processed / toProcess.length * 100) + '%';
+      renderFiles();
+    }
+    // ZIP 패키징 + 단일 다운로드
+    if (zipEntries.length > 0) {
+      try {
+        const zipBlob = makeZip(zipEntries);
+        triggerDownload(zipBlob, makeZipFileName());
+      } catch (err) {
+        alert('ZIP 생성 실패: ' + err.message);
+      }
+    }
+    setTimeout(() => { progressBar.classList.remove('show'); progressFill.style.width = '0%'; }, 500);
+    updateButtons();
+    showSummary();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    files.forEach(f => { if (f.previewUrl) URL.revokeObjectURL(f.previewUrl); });
+    if (cropState.sourceUrl) { URL.revokeObjectURL(cropState.sourceUrl); cropState.sourceUrl = null; }
+    files = [];
+    activeIndex = -1;
+    cropState.ready = false;
+    showEmptyState();
+    renderFiles();
+    updateButtons();
+    updateNamingPreview();
+    summary.classList.remove('show');
+  });
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 300);
+  }
+
+  function renderFiles() {
+    // 빈 상태 처리
+    if (files.length === 0) {
+      fileList.innerHTML = '';
+      const empty = document.createElement('div');
+      empty.className = 'side-empty';
+      empty.innerHTML = '파일을 추가하면<br>여기에 표시됩니다';
+      fileList.appendChild(empty);
+      sideCount.textContent = '0개';
+    } else {
+      fileList.innerHTML = '';
+      sideCount.textContent = `${files.length}개`;
+      files.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'file-item' + (idx === activeIndex ? ' active' : '');
+        div.onclick = (e) => {
+          if (e.target.closest('.item-btn')) return;
+          if (idx !== activeIndex) setActive(idx);
+        };
+        const thumb = document.createElement('div');
+        thumb.className = 'file-thumb';
+        if (item.previewUrl) {
+          const img = document.createElement('img');
+          img.src = item.previewUrl;
+          thumb.appendChild(img);
+        } else thumb.textContent = '🖼️';
+
+        const info = document.createElement('div');
+        info.className = 'file-info';
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'file-name';
+        nameDiv.textContent = `${idx + 1}. ${item.file.name}`;
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'file-meta';
+        const dateLabel = overrideDateEnabled.checked ? '✏️' : (item.exifDate ? '📷' : '🕒');
+        const d = getFileDate(item);
+        const dateStr = `${String(d.year).slice(-2)}${String(d.month).padStart(2,'0')}${String(d.day).padStart(2,'0')} ${String(d.hour).padStart(2,'0')}:${String(d.minute).padStart(2,'0')}`;
+        let metaText = `${dateLabel} ${dateStr} · ${formatSize(item.file.size)}`;
+        if (item.error) metaText += ' · ' + item.error;
+        metaDiv.textContent = metaText;
+        info.appendChild(nameDiv); info.appendChild(metaDiv);
+
+        const status = document.createElement('div');
+        status.className = 'file-status status-' + item.status;
+        status.textContent = ({
+          pending: idx === activeIndex ? '현재' : '대기',
+          processing: '변환',
+          done: '완료',
+          error: '오류'
+        })[item.status];
+
+        div.appendChild(thumb); div.appendChild(info); div.appendChild(status);
+
+        if (item.blob) {
+          const dl = document.createElement('button');
+          dl.className = 'item-btn';
+          dl.textContent = '💾';
+          dl.title = '다시 다운로드';
+          dl.onclick = () => triggerDownload(item.blob, item.outputName);
+          div.appendChild(dl);
+        }
+        const rm = document.createElement('button');
+        rm.className = 'item-btn';
+        rm.textContent = '✕';
+        rm.title = '제거';
+        rm.onclick = () => {
+          if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+          const wasActive = (idx === activeIndex);
+          files.splice(idx, 1);
+          if (files.length === 0) {
+            activeIndex = -1; cropState.ready = false; showEmptyState();
+            renderFiles(); updateButtons(); updateNamingPreview();
+          } else if (wasActive) {
+            setActive(Math.min(idx, files.length - 1));
+          } else {
+            if (idx < activeIndex) activeIndex--;
+            renderFiles(); updateButtons(); updateNamingPreview();
+          }
+        };
+        div.appendChild(rm);
+        fileList.appendChild(div);
+      });
+    }
+
+    if (files.length > 0 && activeIndex >= 0) {
+      navCounter.textContent = `${activeIndex + 1} / ${files.length}`;
+      navPrev.disabled = (activeIndex === 0);
+      navNext.disabled = (activeIndex === files.length - 1);
+    } else {
+      navCounter.textContent = '0 / 0';
+      navPrev.disabled = true; navNext.disabled = true;
+    }
+  }
+
+  function updateButtons() {
+    const hasActive = activeIndex >= 0 && cropState.ready;
+    const hasPending = files.some(f => f.status === 'pending');
+    const hasAny = files.length > 0;
+    convertCurrentBtn.disabled = !hasActive;
+    convertAllBtn.disabled = !hasPending;
+    clearBtn.disabled = !hasAny;
+  }
+
+  function showSummary() {
+    const done = files.filter(f => f.status === 'done').length;
+    const err = files.filter(f => f.status === 'error').length;
+    let originalTotal = 0, outputTotal = 0;
+    files.forEach(f => {
+      if (f.status === 'done' && f.outputSize != null) {
+        originalTotal += f.file.size;
+        outputTotal += f.outputSize;
+      }
+    });
+    const delta = outputTotal - originalTotal;
+    let html = `✅ 완료: <b>${done}</b>건`;
+    if (err > 0) html += ` · ⚠️ 실패: <b>${err}</b>건`;
+    if (done > 0) {
+      html += `<br>원본 합계 ${formatSize(originalTotal)} → 결과 합계 ${formatSize(outputTotal)}`;
+      if (delta < 0) html += ` (절감 ${formatSize(-delta)})`;
+      else if (delta > 0) html += ` (증가 ${formatSize(delta)})`;
+    }
+    summary.innerHTML = html;
+    summary.classList.add('show');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (files.length === 0) return;
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowLeft' && activeIndex > 0) setActive(activeIndex - 1);
+    else if (e.key === 'ArrowRight' && activeIndex < files.length - 1) setActive(activeIndex + 1);
+  });
+
+  showEmptyState();
+  updateButtons();
+  updateNamingPreview();
+</script>
+</body>
+</html>

@@ -91,7 +91,7 @@
     대화창에 어떤 보고서가 필요한지 말하면 AI가 원고를 쓰고 한/글(.hwpx) 표준서식 파일로 만들어 줘요.
     <ol>
       <li>아래에서 <b>Claude</b>나 <b>ChatGPT</b>를 고르고 내 API 키를 붙여넣어요.</li>
-      <li>"○○ 추진계획 보고서 2장으로 써 줘"처럼 말하고, 참고자료가 있으면 📎로 붙여요 (txt · md · csv · hwpx · pdf).</li>
+      <li>"○○ 추진계획 보고서 2장으로 써 줘"처럼 말하고, 참고자료가 있으면 📎로 붙여요 (hwp · hwpx · pdf · txt · md · csv).</li>
       <li>나온 보고서를 내려받고, 고칠 점은 이어서 말하면 다시 만들어 줘요.</li>
     </ol>
     <p class="small">서버가 없어요. 키와 자료는 내 브라우저와 고른 AI 회사 사이에서만 오가고, 요금은 내 API 계정에 붙어요. ChatGPT 구독(Plus)으로는 안 되고 platform.openai.com 의 API 키가 있어야 해요.</p>
@@ -118,7 +118,7 @@
       <div class="files" id="files"></div>
       <textarea id="input" rows="2" placeholder="예) 사내 회의록 자동 요약 도구를 3개 부서에 시범 도입하는 계획 보고서 2장으로 써 줘. 예산은 500만원."></textarea>
       <div class="bar">
-        <label class="iconbtn" title="참고자료 붙이기">📎 자료<input id="file" type="file" multiple accept=".txt,.md,.csv,.hwpx,.pdf,text/plain,application/pdf" hidden></label>
+        <label class="iconbtn" title="참고자료 붙이기">📎 자료<input id="file" type="file" multiple accept=".txt,.md,.csv,.hwp,.hwpx,.pdf,text/plain,application/pdf" hidden></label>
         <span class="sp"></span>
         <button class="btn" id="stop" type="button" hidden>멈추기</button>
         <button class="btn primary" id="send" type="button">보내기</button>
@@ -217,15 +217,22 @@ $("file").onchange = async (ev) => {
       if (low.endsWith(".pdf")) {
         if (f.size > 20 * 1024 * 1024) { aiNote(name + " — PDF는 20MB까지 받아요.", true); continue; }
         state.files.push({ name, kind: "pdf", data: b64(await f.arrayBuffer()) });
-      } else if (low.endsWith(".hwpx")) {
+      } else if (low.endsWith(".hwpx") || low.endsWith(".hwp")) {
         await enginePromise;
-        const path = "/tmp/ref_" + Date.now() + ".hwpx";
+        const isX = low.endsWith(".hwpx");
+        const path = "/tmp/ref_" + Date.now() + (isX ? ".hwpx" : ".hwp");
         state.py.FS.writeFile(path, new Uint8Array(await f.arrayBuffer()));
-        state.files.push({ name, kind: "text", text: state.bridge.read_hwpx(path) });
+        let text;
+        try { text = isX ? state.bridge.read_hwpx(path) : state.bridge.read_hwp(path); }
+        catch (e) { throw new Error(String(e.message || e).split("\n").filter(Boolean).pop().replace(/^\w+Error: /, "")); }
+        if (!text.trim()) throw new Error("글자를 찾지 못했어요(그림만 있는 문서일 수 있어요)");
+        state.files.push({ name, kind: "text", text });
       } else {
         state.files.push({ name, kind: "text", text: await f.text() });
       }
     } catch (e) { aiNote(name + " 을(를) 못 읽었어요 — " + (e.message || e), true); }
+    if (state.files.length && state.files[state.files.length - 1].name === name && state.files[state.files.length - 1].kind === "text")
+      aiNote(`📎 ${name} — 글 ${state.files[state.files.length - 1].text.length.toLocaleString()}자를 읽었어요. 요청과 함께 보내 주세요.`);
   }
   ev.target.value = ""; renderFiles();
 };

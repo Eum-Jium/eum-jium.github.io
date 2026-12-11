@@ -29,3 +29,6 @@ Pyodide에 포함된 CPython은 PSF License를 따릅니다 — https://docs.pyt
 
 == rhwp / @rhwp/core 0.9.2 (rhwp/) — https://github.com/edwardkim/rhwp
 MIT License — 전문은 rhwp/LICENSE, 함께 들어 있는 제3자 구성요소와 글꼴 정보의 라이선스는 rhwp/notices/ 를 보세요.
+
+== @rhwp/editor 0.9.2 (rhwp-editor/) — MIT, https://github.com/edwardkim/rhwp
+편집기 화면(rhwp-studio)은 https://edwardkim.github.io/rhwp/ 에서 불러온다.

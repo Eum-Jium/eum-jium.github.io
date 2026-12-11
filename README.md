@@ -29,7 +29,7 @@
   스토어 등록이 끝나면 홈 목록에 App Store · Google Play 링크를 더한다.
 - `hwpx/` — HWPX 보고서 만들기. 주소는 `https://eum-jium.github.io/hwpx/`. 방문자가 자기 Claude(Anthropic) 또는 OpenAI API 키를 넣으면
   AI 가 원고를 쓰고, 공개 엔진 `Eum-Jium/hwpx-reporter`(MIT)를 브라우저 안 파이썬(Pyodide 0.27.7, `hwpx/pyodide/`)으로 돌려 `.hwpx` 를 찍는다.
-  서버 없음 · 키는 방문자 브라우저에만. `engine.zip` 은 hwpx-reporter 의 스킬 빌드(`skill/build_skill.py`) 산물 중 렌더·재기 부분과
+  오른쪽 작업창은 rhwp(@rhwp/core 0.9.2, MIT, `hwpx/rhwp/`)로 한/글 쪽을 그린다. 서버 없음 · 키는 방문자 브라우저에만. `engine.zip` 은 hwpx-reporter 의 스킬 빌드(`skill/build_skill.py`) 산물 중 렌더·재기 부분과
   다리 파일 `bridge.py` 를 묶은 것이다 — 엔진을 고치려면 hwpx-reporter 에서 고쳐 다시 묶는다.
 - `index.html` — 첫 화면. 만든 앱 · 프로그램을 카드로 보여 준다(지금 써 볼 수 있는 것 · 영상으로 보기 · 준비 중). `img/` 는 카드 아이콘이다.
 - `photo/` — 사진파일 변환기(HEIC/HEIF/JPG/PNG → JPG, 자르기 · 일괄 변환 · ZIP). 주소는 `https://eum-jium.github.io/photo/`.

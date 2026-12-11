@@ -23,6 +23,10 @@
   윈도우용 프로그램의 안내 페이지(`index.html` — 사양 · 설치 · 쓰는 법)와 내려받기 묶음(`english-subtitle-1.0.zip`)이 있다. 무료.
   묶음은 `mystudio/english-subscription` 의 `app.py` · `engine.py` · `requirements.txt` · `install.bat` · `subtitle.bat` · `README.md` 여섯 파일이다 —
   여기서 고치지 말고 거기서 고쳐 다시 묶는다. 기록(`logs/`) · 설정 · 힌트 파일은 넣지 않는다. `demo.png` 는 자막 모양을 그린 예시 그림이다(화면 캡처 아님).
+- `vocab/` — 52주 영단어(TOEIC · IELTS, 난이도 하 · 중 · 상). 주소는 `https://eum-jium.github.io/vocab/`. 웹판(`index.html` · `courses.js`)만 있고 무료 · 광고 없음.
+  `mystudio/english-study-app` 의 스토어 판(`dist/store/`) 사본이다 — 여기서 고치지 말고 거기서 `tools/build_courses.py` 로 다시 만들어 복사한다.
+  내용은 전부 새로 쓴 것이다. 책에서 온 개인용 판(1100 단어, `words.js`)은 저작권 때문에 올리지 않는다(12/7 에 `words/` 로 올렸다가 내림).
+  스토어 등록이 끝나면 홈 목록에 App Store · Google Play 링크를 더한다.
 - `hwpx/` — HWPX 보고서 만들기. 주소는 `https://eum-jium.github.io/hwpx/`. 방문자가 자기 Claude(Anthropic) 또는 OpenAI API 키를 넣으면
   AI 가 원고를 쓰고, 공개 엔진 `Eum-Jium/hwpx-reporter`(MIT)를 브라우저 안 파이썬(Pyodide 0.27.7, `hwpx/pyodide/`)으로 돌려 `.hwpx` 를 찍는다.
   서버 없음 · 키는 방문자 브라우저에만. `engine.zip` 은 hwpx-reporter 의 스킬 빌드(`skill/build_skill.py`) 산물 중 렌더·재기 부분과

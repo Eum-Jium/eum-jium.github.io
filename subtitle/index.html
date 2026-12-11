@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>들리는 대로 영어 자막</title>
+<meta name="description" content="PC에서 나는 소리를 바로 받아 적어 화면 위에 영어 자막으로 띄우는 윈도우용 무료 프로그램. NVIDIA 그래픽카드가 필요합니다.">
+<style>
+  /* 홈페이지 첫 화면과 같은 틀(본문 폭 40rem, 시스템 글꼴, 파란 링크)에 표와 순서 목록만 더한다 */
+  :root { --bg: #fff; --text: #1a1a1a; --muted: #5c6370; --line: #dfe3e8; --link: #0a66c2; --soft: #f4f6f8; --warn: #8a5a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111; --text: #eee; --muted: #a3a9b3; --line: #2c3036; --link: #7ab8ff; --soft: #1b1d21; --warn: #e3b566; color-scheme: dark; }
+  }
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; max-width: 40rem; margin: 3rem auto 4rem; padding: 0 1.25rem; color: var(--text); background: var(--bg); line-height: 1.65; word-break: keep-all; }
+  h1 { font-size: 1.6rem; margin: 0 0 .4rem; text-wrap: balance; }
+  h2 { font-size: 1.1rem; margin: 2.4rem 0 .6rem; }
+  p { margin: .6rem 0; }
+  a { color: var(--link); }
+  a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .lead { color: var(--muted); margin-top: 0; }
+  img { display: block; max-width: 100%; height: auto; border-radius: 6px; margin: 1.4rem 0 .4rem; }
+  figcaption, .note { color: var(--muted); font-size: .9rem; }
+  figure { margin: 0; }
+  .get { display: inline-block; margin: .6rem 0 .2rem; padding: .7rem 1.2rem; border-radius: 6px; background: var(--link); color: var(--bg); font-weight: 600; text-decoration: none; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .6rem; border-bottom: 1px solid var(--line); }
+  th { width: 7.5rem; font-weight: 600; white-space: nowrap; }
+  ol, ul { padding-left: 1.3rem; }
+  li { margin: .45rem 0; }
+  code { background: var(--soft); padding: .1rem .35rem; border-radius: 4px; font-size: .92em; }
+  .warn { border-left: 3px solid var(--warn); padding: .1rem 0 .1rem .9rem; margin: 1rem 0; }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>들리는 대로 영어 자막</h1>
+<p class="lead">PC에서 나는 소리를 바로 받아 적어 화면 위에 영어 자막으로 띄웁니다. 영어 영상을 보다가 못 알아들은 말을 글자로 확인할 때 씁니다.</p>
+
+<figure>
+  <img src="demo.png" width="1200" height="520" alt="저녁 하늘 그림 위에 검은 테두리를 두른 영어 자막 두 줄이 떠 있는 모습">
+  <figcaption>자막 모양을 그린 예시입니다. 배경은 투명하고 글자에 검은 테두리가 둘립니다.</figcaption>
+</figure>
+
+<p><a class="get" href="english-subtitle-1.0.zip" download>내려받기 (1.0, 22KB)</a></p>
+<p class="note">무료입니다. 윈도우 전용이고 NVIDIA 그래픽카드가 필요합니다. 아래 사양을 먼저 확인하세요.</p>
+
+<h2>무엇을 하나</h2>
+<ul>
+  <li>스피커로 나가는 소리를 직접 받습니다. 마이크가 아니라서 이어폰을 껴도 되고 주변 소음과 상관없습니다.</li>
+  <li>브라우저든 동영상 프로그램이든, 소리가 나는 것이면 무엇에든 뜹니다. 전체 화면 영상 위에도 뜹니다.</li>
+  <li>확인한 PC에서는 말한 뒤 보통 0.3~0.5초, 길면 1초쯤이면 글자가 나옵니다. 지금 말하는 문장 하나만 보여 줍니다. 지나간 문장은 창을 더블클릭하면 시각과 함께 다시 볼 수 있습니다.</li>
+  <li>작품 이름, 등장인물, 자주 나오는 용어를 힌트 칸에 적어 두면 이름 철자와 전문용어가 더 잘 맞습니다.</li>
+  <li>받아 적기는 전부 내 PC 안에서 합니다. 소리나 자막을 밖으로 보내지 않습니다.</li>
+</ul>
+
+<h2>필요한 사양</h2>
+<div class="tablewrap">
+<table>
+  <tr><th>운영체제</th><td>Windows 10 · 11 (64비트)</td></tr>
+  <tr><th>그래픽카드</th><td><strong>NVIDIA</strong> 그래픽카드와 최신 드라이버. 그래픽 메모리를 2.3GB쯤 쓰므로 여유가 3GB 이상 있어야 합니다.</td></tr>
+  <tr><th>디스크</th><td>4GB (설치 2.3GB + 음성인식 모델 1.6GB)</td></tr>
+  <tr><th>Python</th><td>3.10 이상</td></tr>
+  <tr><th>인터넷</th><td>설치할 때와 처음 켤 때만 필요합니다.</td></tr>
+</table>
+</div>
+<p class="note">확인한 PC는 한 대입니다 (RTX 5070 Laptop 8GB · Ryzen 9 · Windows 11). 다른 그래픽카드에서는 돌려 보지 못했습니다.</p>
+<div class="warn">
+  <p><strong>NVIDIA 그래픽카드가 없으면</strong> 작은 모델로 바꿔 CPU로 돕니다. 16코어 CPU에서 또렷한 음성으로만 확인했습니다. 글자가 1초쯤 늦게 뜨고, 웅얼거리는 대사나 전문용어는 더 자주 틀립니다.</p>
+</div>
+
+<h2>설치</h2>
+<ol>
+  <li><a href="https://www.python.org/downloads/">python.org</a>에서 Python을 내려받아 설치합니다. 설치 첫 화면에서 <strong>Add python.exe to PATH</strong>를 체크하세요.</li>
+  <li>위에서 내려받은 zip 파일의 압축을 풉니다.</li>
+  <li>폴더 안의 <code>install.bat</code>을 더블클릭합니다. 필요한 것을 내려받아 이 폴더 안에만 설치합니다. 몇 분 걸립니다.</li>
+  <li><code>subtitle.bat</code>을 더블클릭하면 켜집니다. 처음 켤 때는 음성인식 모델(1.6GB)을 내려받느라 몇 분 동안 "모델 불러오는 중…"만 보입니다. 다음부터는 몇 초면 뜹니다.</li>
+</ol>
+<p class="note">지울 때는 폴더를 통째로 지우면 됩니다. 음성인식 모델은 사용자 폴더의 <code>.cache\huggingface</code>에 따로 남으니 그것도 지우세요.</p>
+
+<h2>쓰는 법</h2>
+<ul>
+  <li>자막 자리에 <strong>마우스를 올리면</strong> 검은 판이 나타납니다. 그 상태에서 드래그로 옮기고, 휠로 글자 크기를 바꾸고, 오른쪽 끝 띠를 끌어 폭을 바꿉니다.</li>
+  <li>말이 없을 때는 창이 보이지 않습니다. 자리를 기억해 두었다가 마우스를 올리세요.</li>
+  <li>우클릭하면 메뉴가 나옵니다. 일시정지, 줄 수, 힌트 칸, 끝내기가 여기 있습니다.</li>
+  <li>더블클릭하면 지난 자막이 가장 최근 문장부터 보입니다.</li>
+  <li>이어폰을 꽂거나 빼서 소리 나는 장치가 바뀌면 우클릭 → <code>소리 장치 다시 잡기</code>를 누르세요.</li>
+</ul>
+
+<h2>알아 둘 점</h2>
+<ul>
+  <li>영어만 받아 적습니다. 다른 언어 대사는 엉뚱한 영어로 나옵니다.</li>
+  <li>기계가 듣고 적는 것이라 틀립니다. 음악이 크거나 여러 사람이 겹쳐 말하면 빠지거나 틀린 말이 나옵니다.</li>
+  <li>켜 두는 동안 그래픽카드를 계속 씁니다. 확인한 PC에서는 평균 30% 안팎이었습니다.</li>
+  <li>혼자 만들어 혼자 쓰던 것을 그대로 올린 것입니다. 동작을 보증하지 않으며, 쓰다가 생긴 문제는 책임지지 않습니다.</li>
+</ul>
+
+<footer>
+  <p><a href="/">EumJium</a> · 1.0 (2026-12-11)</p>
+</footer>
+</body>
+</html>

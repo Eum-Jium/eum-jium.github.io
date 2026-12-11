@@ -17,6 +17,10 @@
   안드로이드 설치 파일(`tennis-1.0.apk`, 정식 서명)이 있다. 둘 다 `mystudio/tennis-schedule` 에서 만든 것의 사본이다 —
   여기서 고치지 말고 거기서 고쳐 다시 복사한다. 앱은 화면을 품지 않고 **이 주소를 그대로 불러온다** — 페이지만 바꿔 올리면 앱도 바뀌니,
   APK 는 껍데기(`tennis-schedule/android`)를 고쳤을 때만 새로 올린다. 그래서 이 주소(`/tennis/`)는 옮기지 않는다.
+- `subtitle/` — 들리는 대로 영어 자막. 주소는 `https://eum-jium.github.io/subtitle/`. PC 스피커 소리를 받아 적어 화면 위에 영어 자막으로 띄우는
+  윈도우용 프로그램의 안내 페이지(`index.html` — 사양 · 설치 · 쓰는 법)와 내려받기 묶음(`english-subtitle-1.0.zip`)이 있다. 무료.
+  묶음은 `mystudio/english-subscription` 의 `app.py` · `engine.py` · `requirements.txt` · `install.bat` · `subtitle.bat` · `README.md` 여섯 파일이다 —
+  여기서 고치지 말고 거기서 고쳐 다시 묶는다. 기록(`logs/`) · 설정 · 힌트 파일은 넣지 않는다. `demo.png` 는 자막 모양을 그린 예시 그림이다(화면 캡처 아님).
 - `hwpx/` — HWPX 보고서 만들기. 주소는 `https://eum-jium.github.io/hwpx/`. 방문자가 자기 Claude(Anthropic) 또는 OpenAI API 키를 넣으면
   AI 가 원고를 쓰고, 공개 엔진 `Eum-Jium/hwpx-reporter`(MIT)를 브라우저 안 파이썬(Pyodide 0.27.7, `hwpx/pyodide/`)으로 돌려 `.hwpx` 를 찍는다.
   서버 없음 · 키는 방문자 브라우저에만. `engine.zip` 은 hwpx-reporter 의 스킬 빌드(`skill/build_skill.py`) 산물 중 렌더·재기 부분과

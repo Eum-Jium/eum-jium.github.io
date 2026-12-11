@@ -15,8 +15,10 @@
   `tuner/support/` 는 App Store 등록정보의 지원 URL 로 쓰는 안내 페이지다 (이 저장소에만 있다).
 - `tennis/` — 테니스 시즌 캘린더. 주소는 `https://eum-jium.github.io/tennis/`. 연간 대회 일정과 남녀 1~20위 선수의 출전 대회 · 대진표를 보는 웹 페이지(`index.html`)와
   안드로이드 설치 파일(`tennis-1.0.apk`, 정식 서명)이 있다. 둘 다 `mystudio/tennis-schedule` 에서 만든 것의 사본이다 —
-  여기서 고치지 말고 거기서 고쳐 다시 복사한다. 앱은 화면을 품지 않고 **이 주소를 그대로 불러온다** — 페이지만 바꿔 올리면 앱도 바뀌니,
+  여기서 고치지 말고 거기서 고쳐 다시 복사한다. 안드로이드 앱은 화면을 품지 않고 **이 주소를 그대로 불러온다** — 페이지만 바꿔 올리면 앱도 바뀌니,
   APK 는 껍데기(`tennis-schedule/android`)를 고쳤을 때만 새로 올린다. 그래서 이 주소(`/tennis/`)는 옮기지 않는다.
+  (아이폰 앱은 페이지를 앱 안에 품어서, 여기를 바꿔도 아이폰 앱은 그대로다.)
+  `tennis/support/` 는 App Store 등록정보의 지원 URL 로 쓰는 안내 페이지다. 원본은 `tennis-schedule/ios/support.html` — 거기서 고쳐 다시 복사한다.
 - `subtitle/` — 들리는 대로 영어 자막. 주소는 `https://eum-jium.github.io/subtitle/`. PC 스피커 소리를 받아 적어 화면 위에 영어 자막으로 띄우는
   윈도우용 프로그램의 안내 페이지(`index.html` — 사양 · 설치 · 쓰는 법)와 내려받기 묶음(`english-subtitle-1.0.zip`)이 있다. 무료.
   묶음은 `mystudio/english-subscription` 의 `app.py` · `engine.py` · `requirements.txt` · `install.bat` · `subtitle.bat` · `README.md` 여섯 파일이다 —

@@ -137,6 +137,9 @@ def live_bulk():
     if r['error']:
         raise RuntimeError('list_dam_storage 오류: ' + r['text'][:200])
     rows = _rows(r['data'])
+    if rows:
+        print('[지금 값] 일괄 응답 줄 예:', json.dumps(rows[0], ensure_ascii=False)[:600], flush=True)
+        print('[지금 값] 응답 맨 위 열쇠:', list(r['data'].keys())[:20], '·', len(rows), '줄', flush=True)
     out = {}
     for row in rows:
         nm = plain(_pick(row, 'name', 'dam', 'dam_name', 'site_name', '댐', '댐명'))
@@ -221,7 +224,7 @@ def normal():
                 src = src or source(raw, {'name': 'MyWater™ 댐/보 수문자료', 'url': HOME['url'], 'brand': HOME['brand']})
             except Exception as e:
                 miss.append(d['key'])
-                print(f'[예년 대비] {d["key"]} 못 받음 · {type(e).__name__}', flush=True)
+                print(f'[예년 대비] {d["key"]} 못 받음 · {type(e).__name__} {e}', flush=True)
     if not dams:
         raise LookupError('예년 대비 자료를 한 곳도 못 받음')
     t = now_kst()
@@ -327,12 +330,13 @@ def drought():
                 ss[n] = f.result(timeout=200)
             except Exception as e:
                 ss[n] = {}
-                print(f'[가뭄단계] {n} 저수량 못 받음 · {type(e).__name__}', flush=True)
+                print(f'[가뭄단계] {n} 저수량 못 받음 · {type(e).__name__} {e}', flush=True)
     out = []
     for n in curve_names():
         try:
             out.append(stage(n, ss))
         except Exception as e:
+            print(f'[가뭄단계] {n} 판정 못 함 · {type(e).__name__} {e}', flush=True)
             out.append({'key': n, 'stage': None, 'stage_ko': '자료 없음', 'error': type(e).__name__})
     out.sort(key=lambda r: (-(SEQ.index(r['stage']) if r.get('stage') else -1), r['key']))
     t = now_kst()

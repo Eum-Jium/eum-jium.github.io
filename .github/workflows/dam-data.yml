@@ -12,9 +12,6 @@ on:
         description: '예년 대비 · 가뭄단계까지 다시 받기'
         type: boolean
         default: false
-  push:
-    branches: [dam-board]
-    paths: ['dam/fetch.py', '.github/workflows/dam-data.yml']
 permissions:
   contents: write
 concurrency:
@@ -30,7 +27,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: MyWater 에서 받기
-        run: python -X utf8 dam/fetch.py ${{ (github.event_name == 'push' || inputs.all) && '--all' || '' }}
+        run: python -X utf8 dam/fetch.py ${{ inputs.all && '--all' || '' }}
       - name: 커밋
         run: |
           git config user.name 'dam-data bot'

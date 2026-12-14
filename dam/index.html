@@ -221,7 +221,7 @@ function live() {
   if (!pick) { det.hidden = true; return; }
   const m = meta(pick), d = by[pick] || {};
   det.hidden = false;
-  det.innerHTML = `<h3>${esc(m.label)}</h3><p class="sub">${esc(m.basin)} · ${esc(m.river || '')}${d.time ? ` · ${esc(d.time)} 실측` : ''}${m.flood ? ' · 홍수조절용 댐이라 평소엔 비워 두는 게 정상이에요' : ''}</p>
+  det.innerHTML = `<h3>${esc(m.label)}</h3><p class="sub">${esc(m.basin)}${m.river && m.river !== m.basin ? ' · ' + esc(m.river) : ''}${d.time ? ` · ${esc(d.time)} 실측` : ''}${m.flood ? ' · 홍수조절용 댐이라 평소엔 비워 두는 게 정상이에요' : ''}</p>
     <div class="section">${section(m, d)}</div>
     <div class="facts">
       <div class="fact"><span>저수율</span><b>${num(d.rate)}%</b></div>
@@ -280,7 +280,7 @@ function normal() {
   if (!pick || !by[pick]) { det.hidden = true; return; }
   const m = meta(pick), d = by[pick];
   det.hidden = false;
-  det.innerHTML = `<h3>${esc(m.label)}</h3><p class="sub">${esc(m.basin)} · ${esc(m.river || '')} · ${d.as_of.slice(4, 6)}월 ${d.as_of.slice(6, 8)}일 일자료</p>
+  det.innerHTML = `<h3>${esc(m.label)}</h3><p class="sub">${esc(m.basin)}${m.river && m.river !== m.basin ? ' · ' + esc(m.river) : ''} · ${d.as_of.slice(4, 6)}월 ${d.as_of.slice(6, 8)}일 일자료</p>
     <div class="facts">
       <div class="fact"><span>지금 저수량</span><b>${vol(d.vol, m.total_mcm)}</b><br><small>${num(d.vol)} 백만㎥</small></div>
       <div class="fact"><span>예년 이맘때</span><b>${vol(d.vol_normal, m.total_mcm)}</b><br><small>${num(d.vol_normal)} 백만㎥</small></div>

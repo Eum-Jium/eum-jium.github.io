@@ -137,9 +137,6 @@ def live_bulk():
     if r['error']:
         raise RuntimeError('list_dam_storage 오류: ' + r['text'][:200])
     rows = _rows(r['data'])
-    if rows:
-        print('[지금 값] 일괄 응답 줄 예:', json.dumps(rows[0], ensure_ascii=False)[:600], flush=True)
-        print('[지금 값] 응답 맨 위 열쇠:', list(r['data'].keys())[:20], '·', len(rows), '줄', flush=True)
     out = {}
     for row in rows:
         nm = plain(_pick(row, 'name', 'dam', 'dam_name', 'site_name', '댐', '댐명'))
@@ -149,8 +146,8 @@ def live_bulk():
         out[d['key']] = {
             'rate': _pick(row, 'storage_rate', 'rate', '저수율', 'storage_rate_pct'),
             'level': _pick(row, 'water_level', 'level', '저수위', 'level_el_m'),
-            'vol': _pick(row, 'storage_volume', 'storage', '저수량', 'volume_mcm', 'storage_mcm'),
-            'time': _pick(row, 'as_of', 'time', 't', 'observed_at', '시각'),
+            'vol': _pick(row, '현재저수량_백만m3', 'storage_volume', 'storage', '저수량', 'volume_mcm', 'storage_mcm'),
+            'time': _pick(row, 'dt', 'as_of', 'time', 't', 'observed_at', '시각'),
         }
     return out, source(r['data']), r['data']
 
@@ -171,24 +168,27 @@ def ts_text(t):
 
 
 def live():
-    got, src, raw, how = {}, None, None, 'list_dam_storage'
-    try:
-        got, src, raw = live_bulk()
-    except Exception as e:
-        print('[지금 값] 일괄 조회 실패 —', type(e).__name__, e, flush=True)
-    good = {k: v for k, v in got.items() if v.get('rate') is not None or v.get('level') is not None}
-    if len(good) < len(META) // 2:                    # 일괄 응답을 못 읽었으면 댐마다(키오스크 dam.py 와 같은 방식)
-        how, good = 'hdaps_get_timeseries', {}
-        print(f'[지금 값] 일괄 응답에서 {len(got)}곳만 읽힘 → 댐마다 받기', flush=True)
-        if raw is not None:
-            (HERE / '_debug_storage.json').write_text(json.dumps(raw, ensure_ascii=False, indent=1)[:200000], encoding='utf-8')
-        with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-            for d, f in [(d, ex.submit(live_one, d)) for d in META]:
-                try:
-                    good[d['key']], s = f.result(timeout=120)
-                    src = src or s
-                except Exception as e:
-                    print(f'[지금 값] {d["key"]} 못 받음 · {type(e).__name__}', flush=True)
+    """댐마다 hdaps_get_timeseries(detail=latest) — 수위 · 유입 · 방류까지 오는 건 이것뿐이다(list_dam_storage 는 저수율 · 저수량만).
+    못 받은 댐은 list_dam_storage 1회로 저수율 · 저수량만이라도 채운다"""
+    good, src = {}, None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+        for d, f in [(d, ex.submit(live_one, d)) for d in META]:
+            try:
+                good[d['key']], s = f.result(timeout=120)
+                src = src or s
+            except Exception as e:
+                print(f'[지금 값] {d["key"]} 못 받음 · {type(e).__name__} {e}', flush=True)
+    how = 'hdaps_get_timeseries'
+    if len(good) < len(META):
+        try:
+            got, s, _ = live_bulk()
+            for k, v in got.items():
+                if k not in good and v.get('rate') is not None:
+                    good[k] = v
+                    how = 'hdaps_get_timeseries + list_dam_storage'
+            src = src or s
+        except Exception as e:
+            print('[지금 값] 일괄 조회도 실패 —', type(e).__name__, e, flush=True)
     dams = []
     for d in META:
         v = good.get(d['key'])
@@ -340,7 +340,7 @@ def drought():
             out.append({'key': n, 'stage': None, 'stage_ko': '자료 없음', 'error': type(e).__name__})
     out.sort(key=lambda r: (-(SEQ.index(r['stage']) if r.get('stage') else -1), r['key']))
     t = now_kst()
-    return {'day': f'{t:%Y%m%d}', 'when': stamp(t), 'dams': out,
+    return {'day': f'{t:%Y%m%d}', 'when': stamp(t), 'dams': out, 'miss': [r['key'] for r in out if not r.get('stage')],
             'source': {'name': '2025 댐용수공급조정기준(9차) 곡선으로 계산 · 저수량 MyWater™ 일자료', 'url': HOME['url'], 'brand': HOME['brand']}}
 
 

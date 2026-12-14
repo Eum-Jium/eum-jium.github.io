@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>댐 물 사정 판 — K-water 댐 38곳</title>
+<meta name="description" content="K-water 관리 댐 38곳의 저수율 · 수위, 예년 대비 저수량, 가뭄단계를 한 화면에. 톡톡 방울이 키오스크에서 떼어 온 화면.">
+<meta property="og:title" content="댐 물 사정 판 — K-water 댐 38곳">
+<meta property="og:description" content="저수율 · 수위, 예년 대비 저수량, 가뭄단계. 자료는 K-water MyWater.">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f6f6f4; --card: #fff; --ink: #1a1a1a; --dim: #6b6b6b; --faint: #9a9a9a;
+    --line: rgba(0,0,0,.09); --chip: rgba(0,0,0,.05); --accent: #0a66c2;
+    --water: #2b7de9; --water-soft: rgba(43,125,233,.16); --land: #e9e8e3; --land-line: #fff;
+    --s0: #2e9d5b; --s1: #d9a400; --s2: #e57a1f; --s3: #d9442b; --s4: #8e1b2c;
+    --less: #d9662b; --more: #2b7de9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #111214; --card: #1b1c20; --ink: #ececec; --dim: #9a9ca3; --faint: #6d6f75;
+      --line: rgba(255,255,255,.09); --chip: rgba(255,255,255,.07); --accent: #7ab8ff;
+      --water: #5aa2ff; --water-soft: rgba(90,162,255,.18); --land: #26282d; --land-line: #1b1c20;
+      --s0: #4cc27c; --s1: #f0c23a; --s2: #f39a4a; --s3: #f2694f; --s4: #e0566c;
+      --less: #f08a52; --more: #5aa2ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); line-height: 1.5;
+    font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; }
+  .wrap { max-width: 72rem; margin: 0 auto; padding: 2rem 1.1rem 3rem; }
+  .back { font-size: .85rem; color: var(--dim); text-decoration: none; }
+  header h1 { font-size: 1.7rem; margin: .4rem 0 .2rem; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--dim); font-size: .95rem; }
+  .tabs { display: flex; gap: .4rem; margin: 1.4rem 0 1rem; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-size: .92rem; font-weight: 600; padding: .5rem .95rem; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: var(--page); border-color: transparent; }
+  .layout { display: grid; grid-template-columns: minmax(16rem, 22rem) 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 52rem) { .layout { grid-template-columns: 1fr; } .mapcard { max-width: 26rem; margin: 0 auto; width: 100%; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; }
+  .mapcard { position: sticky; top: 1rem; }
+  @media (max-width: 52rem) { .mapcard { position: static; } }
+  .mapcard svg { width: 100%; height: auto; display: block; }
+  .prov { fill: var(--land); stroke: var(--land-line); stroke-width: 1.2; }
+  .dot { stroke: var(--card); stroke-width: 2; cursor: pointer; }
+  .dot.on { stroke: var(--ink); stroke-width: 3; }
+  .legend { display: flex; flex-wrap: wrap; gap: .35rem .8rem; font-size: .78rem; color: var(--dim); margin-top: .5rem; }
+  .legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .3rem; vertical-align: -.05rem; }
+  .meta { font-size: .8rem; color: var(--dim); margin: 0 0 .8rem; }
+  .basin { font-size: .85rem; font-weight: 700; color: var(--dim); margin: 1.1rem 0 .4rem; }
+  .basin:first-child { margin-top: 0; }
+  .rows { display: grid; gap: .15rem .8rem; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
+  #panel .rows.one { grid-template-columns: 1fr; }
+  .row { display: grid; grid-template-columns: 6.4rem 1fr 4.4rem; gap: .6rem; align-items: center; padding: .3rem .5rem;
+    border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
+  .row:hover { background: var(--chip); }
+  .row.on { border-color: var(--line); background: var(--chip); }
+  .row .nm { font-weight: 600; font-size: .95rem; }
+  .row .nm small { display: block; font-weight: 400; color: var(--dim); font-size: .74rem; }
+  .bar { position: relative; height: .7rem; border-radius: 999px; background: var(--water-soft); overflow: hidden; }
+  .bar b { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--water); }
+  .row .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .row .v small { display: block; font-weight: 400; color: var(--dim); font-size: .72rem; }
+  .flood .bar b { background: var(--faint); }
+  .detail { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+  .mapcard { max-height: calc(100vh - 2rem); overflow: auto; }
+  @media (min-width: 52rem) { .mapcard svg { max-height: 46vh; } }
+  .detail h3 { margin: 0 0 .15rem; font-size: 1.15rem; }
+  .detail .sub { color: var(--dim); font-size: .82rem; margin: 0 0 .7rem; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .5rem; margin: .7rem 0 0; }
+  .fact { background: var(--chip); border-radius: 10px; padding: .5rem .65rem; }
+  .fact span { display: block; font-size: .72rem; color: var(--dim); }
+  .fact b { font-variant-numeric: tabular-nums; }
+  .section svg { width: 100%; height: auto; display: block; }
+  /* 예년 대비 */
+  .cmp { display: grid; grid-template-columns: 6.6rem 1fr 5.6rem; gap: .7rem; align-items: center; padding: .35rem .55rem; border-radius: 10px; cursor: pointer; }
+  .cmp:hover, .cmp.on { background: var(--chip); }
+  .dv { position: relative; height: .8rem; }
+  .dv::before { content: ""; position: absolute; left: 50%; top: -.2rem; bottom: -.2rem; width: 1px; background: var(--line); }
+  .dv b { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+  .cmp .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cmp .v small { display: block; white-space: nowrap; font-weight: 400; font-size: .72rem; color: var(--dim); }
+  @media (max-width: 52rem) { .mapcard svg { max-height: 52vh; } .cmp { grid-template-columns: 5.4rem 1fr 5.2rem; gap: .45rem; } }
+  .note { font-size: .8rem; color: var(--dim); margin: .9rem 0 0; }
+  /* 가뭄단계 */
+  .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .8rem; }
+  .dcard { border: 1px solid var(--line); border-radius: 14px; padding: .85rem; cursor: pointer; }
+  .dcard.on { outline: 2px solid var(--ink); outline-offset: -1px; }
+  .dhead { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+  .dhead h4 { margin: 0; font-size: 1rem; }
+  .dhead small { color: var(--dim); font-weight: 400; font-size: .75rem; }
+  .badge { font-size: .8rem; font-weight: 700; padding: .12rem .55rem; border-radius: 999px; color: #fff; white-space: nowrap; }
+  .dcard p { margin: .35rem 0 .5rem; font-size: .82rem; color: var(--dim); }
+  .spark { width: 100%; height: auto; display: block; }
+  .scale { display: flex; height: .55rem; border-radius: 999px; overflow: hidden; margin-top: .35rem; position: relative; }
+  .foot { margin-top: 2rem; font-size: .82rem; color: var(--dim); display: grid; gap: .3rem; }
+  .foot a { color: var(--dim); }
+  .empty { color: var(--dim); padding: 2rem 0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← 전시장으로</a>
+  <header>
+    <h1>댐 물 사정 판</h1>
+    <p>K-water가 관리하는 댐 38곳의 저수율과 수위, 예년과 견준 저수량, 가뭄단계를 한 화면에 모았어요.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="live" aria-selected="true">지금 저수율 · 수위</button>
+    <button role="tab" data-tab="normal" aria-selected="false">예년 대비 저수량</button>
+    <button role="tab" data-tab="drought" aria-selected="false">가뭄단계</button>
+  </div>
+
+  <div class="layout">
+    <div class="card mapcard">
+      <svg id="map" viewBox="105 0 390 645" role="img" aria-label="댐 위치 지도"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="detail" id="detail" hidden></div>
+    </div>
+    <div class="card" id="panel"><div class="empty">자료를 불러오는 중…</div></div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = (v, d = 1) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('ko-KR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const sign = (v, u = '%') => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + u;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// 저수량: 1억 ㎥ 넘으면 억 톤, 아니면 만 톤 (1㎥ = 1톤). 원래 단위(백만㎥)를 함께 적는다 — 키오스크와 같은 말
+const vol = (v, ref) => v == null ? '–' : ((ref ?? v) >= 100 ? (v / 100).toFixed(1).replace(/\.0$/, '') + '억' : Math.round(v * 100).toLocaleString('ko-KR') + '만') + ' 톤';
+const STAGE = {정상: '--s0', 관심: '--s1', 주의: '--s2', 경계: '--s3', 심각: '--s4'};
+
+const Q = new URLSearchParams(location.search);
+let META = [], MAP = null, DATA = {}, tab = ['live', 'normal', 'drought'].includes(Q.get('tab')) ? Q.get('tab') : 'live', pick = Q.get('dam');
+document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
+
+Promise.all([
+  fetch('dams.json').then(r => r.json()),
+  fetch('korea_map.json').then(r => r.json()),
+  fetch('data.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+]).then(([m, k, d]) => { META = m.dams; MAP = k; DATA = d; draw(); });
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  tab = b.dataset.tab; pick = null;
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  draw();
+});
+
+const meta = k => META.find(m => m.key === k);
+const xy = ([lon, lat]) => { const p = MAP.proj; return [(lon - p.lon0) * p.k * p.s, (p.lat1 - lat) * p.s]; };
+
+function rateColor(r) {   // 저수율 → 물빛 진하기
+  if (r == null) return css('--faint');
+  const t = Math.max(0, Math.min(1, r / 100));
+  return `color-mix(in srgb, ${css('--water')} ${Math.round(35 + t * 65)}%, ${css('--land')})`;
+}
+function diffColor(v) { return v == null ? css('--faint') : v < 0 ? css('--less') : css('--more'); }
+
+function drawMap(dots, legend) {
+  const svg = $('#map');
+  svg.innerHTML = MAP.provinces.map(p => `<path class="prov" d="${p.d}"/>`).join('') +
+    dots.map(d => { const [x, y] = xy(d.at); return `<circle class="dot${pick === d.key ? ' on' : ''}" data-k="${esc(d.key)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${d.r || 8}" fill="${d.fill}"><title>${esc(d.title)}</title></circle>`; }).join('');
+  svg.querySelectorAll('.dot').forEach(c => c.onclick = () => select(c.dataset.k));
+  $('#legend').innerHTML = legend;
+}
+
+function select(k) {
+  pick = pick === k ? null : k;
+  draw();
+  if (pick && matchMedia('(max-width: 52rem)').matches) $('#detail').scrollIntoView({block: 'start', behavior: 'smooth'});
+}
+
+function foot() {
+  const parts = [];
+  const srcs = [DATA.live?.source, DATA.normal?.source].filter(Boolean);
+  const s = srcs[0] || {name: '한국수자원공사 물정보포털(MyWater™)', url: 'https://www.water.or.kr', brand: 'MyWater는 K-water의 고유 브랜드입니다.'};
+  parts.push(`<div>자료: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> · ${esc(s.brand)}</div>`);
+  parts.push(`<div>제원: 한국수자원공사 수문제원현황(공공데이터포털, 2024-12-31). 지도: 통계청 2018 시도 경계(southkorea-maps).</div>`);
+  parts.push(`<div>값은 MyWater가 준 실측 그대로예요. 하루 세 번(07 · 13 · 19시쯤) 새로 받아요${DATA.updated ? ` · 마지막 ${esc(DATA.updated)}` : ''}.</div>`);
+  parts.push(`<div>K-water 본관 로비 AI 안내 키오스크 「톡톡 방울이」의 실시간 물 정보 화면에서 떼어 온 페이지예요.</div>`);
+  $('#foot').innerHTML = parts.join('');
+}
+
+function draw() {
+  if (!MAP) return;
+  foot();
+  ({live, normal, drought})[tab]();
+}
+
+/* ---------- 지금 저수율 · 수위 ---------- */
+function live() {
+  const L = DATA.live;
+  if (!L?.dams?.length) { $('#panel').innerHTML = '<div class="empty">아직 받아 둔 자료가 없어요. 곧 채워져요.</div>'; $('#detail').hidden = true; drawMap([], ''); return; }
+  const by = Object.fromEntries(L.dams.map(d => [d.key, d]));
+  drawMap(META.map(m => ({key: m.key, at: m.at, fill: m.flood ? css('--faint') : rateColor(by[m.key]?.rate),
+    title: `${m.label} 저수율 ${num(by[m.key]?.rate)}%`})),
+    `<span><i style="background:${rateColor(20)}"></i>저수율 낮음</span><span><i style="background:${rateColor(90)}"></i>높음</span><span><i style="background:${css('--faint')}"></i>홍수조절용</span>`);
+  const basins = [...new Set(META.map(m => m.basin))];
+  let h = `<p class="meta">${esc(L.when)} 받음 · 각 댐 값의 기준 시각은 MyWater 실측 시각(10분 단위)${L.miss?.length ? ` · 못 받은 댐: ${L.miss.map(k => esc(meta(k)?.label)).join(', ')}` : ''}</p>`;
+  for (const b of basins) {
+    h += `<div class="basin">${b}</div><div class="rows">`;
+    for (const m of META.filter(x => x.basin === b)) {
+      const d = by[m.key] || {};
+      h += `<div class="row${m.flood ? ' flood' : ''}${pick === m.key ? ' on' : ''}" data-row="${esc(m.key)}">
+        <div class="nm">${esc(m.label)}<small>${esc(m.river || '')}</small></div>
+        <div class="bar" title="저수율 ${num(d.rate)}%"><b style="width:${Math.max(0, Math.min(100, d.rate || 0))}%"></b></div>
+        <div class="v">${num(d.rate)}%<small>${d.level != null ? num(d.level, 2) + ' m' : ''}</small></div></div>`;
+    }
+    h += '</div>';
+  }
+  $('#panel').innerHTML = h;
+  document.querySelectorAll('[data-row]').forEach(r => r.onclick = () => select(r.dataset.row));
+  const det = $('#detail');
+  if (!pick) { det.hidden = true; return; }
+  const m = meta(pick), d = by[pick] || {};
+  det.hidden = false;
+  det.innerHTML = `<h3>${esc(m.label)}</h3><p class="sub">${esc(m.basin)}${m.river && m.river !== m.basin ? ' · ' + esc(m.river) : ''}${d.time ? ` · ${esc(d.time)} 실측` : ''}${m.flood ? ' · 홍수조절용 댐이라 평소엔 비워 두는 게 정상이에요' : ''}</p>
+    <div class="section">${section(m, d)}</div>
+    <div class="facts">
+      <div class="fact"><span>저수율</span><b>${num(d.rate)}%</b></div>
+      <div class="fact"><span>지금 수위</span><b>${num(d.level, 2)}</b> EL.m</div>
+      <div class="fact"><span>지금 저수량</span><b>${vol(d.vol, m.total_mcm)}</b><br><small>${num(d.vol)} 백만㎥</small></div>
+      <div class="fact"><span>총저수용량</span><b>${vol(m.total_mcm)}</b><br><small>${num(m.total_mcm)} 백만㎥</small></div>
+      ${m.normal_el != null ? `<div class="fact"><span>상시만수위</span><b>${num(m.normal_el, 1)}</b> EL.m</div>` : ''}
+      ${m.lwl_el != null ? `<div class="fact"><span>저수위</span><b>${num(m.lwl_el, 1)}</b> EL.m</div>` : ''}
+      ${m.height_m != null ? `<div class="fact"><span>댐 높이</span><b>${num(m.height_m, 1)}</b> m</div>` : ''}
+      ${d.inflow != null ? `<div class="fact"><span>유입 · 방류</span><b>${num(d.inflow)} · ${num(d.release)}</b> ㎥/s</div>` : ''}
+    </div>`;
+}
+
+// 댐 단면: 저수위 ~ 댐마루 사이에 지금 수위를 그린다
+function section(m, d) {
+  const top = m.top_el, low = m.lwl_el, lv = d.level;
+  if (top == null || low == null || lv == null || top <= low) return '';
+  const W = 400, H = 190, y0 = 24, y1 = 172, base = low - (top - low) * 0.15;
+  const y = el => y0 + (top - el) / (top - base) * (y1 - y0);
+  const wy = Math.max(y0, Math.min(y1, y(lv)));
+  const line = (el, name) => el == null ? '' : `<line x1="10" x2="300" y1="${y(el)}" y2="${y(el)}" stroke="${css('--dim')}" stroke-dasharray="5 4" stroke-width="1.2"/><text x="296" y="${y(el) - 5}" text-anchor="end" font-size="14" fill="${css('--dim')}">${name} ${num(el, 1)}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-label="댐 단면">
+    <path d="M10 ${y1} L10 ${wy} L300 ${wy} L300 ${y1} Z" fill="${css('--water-soft')}"/>
+    <line x1="10" x2="300" y1="${wy}" y2="${wy}" stroke="${css('--water')}" stroke-width="3"/>
+    ${line(m.normal_el, '상시만수위')}${line(low, '저수위')}
+    <path d="M300 ${y0} L322 ${y0} L392 ${y1} L300 ${y1} Z" fill="${css('--faint')}" opacity=".55"/>
+    <text x="392" y="${y0 - 8}" text-anchor="end" font-size="14" fill="${css('--dim')}">댐마루 ${num(top, 1)}</text>
+    <text x="16" y="${Math.min(y1 - 8, wy + 22)}" font-size="17" font-weight="700" fill="${css('--water')}">지금 ${num(lv, 2)}</text>
+  </svg>`;
+}
+
+/* ---------- 예년 대비 저수량 ---------- */
+function normal() {
+  const N = DATA.normal;
+  if (!N?.dams?.length) { $('#panel').innerHTML = '<div class="empty">아직 받아 둔 자료가 없어요.</div>'; $('#detail').hidden = true; drawMap([], ''); return; }
+  const by = Object.fromEntries(N.dams.map(d => [d.key, d]));
+  const R = N.dams.filter(d => !meta(d.key)?.flood && d.vol_diff != null).sort((a, b) => a.vol_diff - b.vol_diff);
+  const max = Math.max(30, ...R.map(d => Math.abs(d.vol_diff)));
+  drawMap(META.map(m => ({key: m.key, at: m.at, fill: m.flood ? css('--faint') : diffColor(by[m.key]?.vol_diff),
+    title: `${m.label} 예년보다 ${sign(by[m.key]?.vol_diff)}`})),
+    `<span><i style="background:${css('--less')}"></i>예년보다 적음</span><span><i style="background:${css('--more')}"></i>많음</span><span><i style="background:${css('--faint')}"></i>견주지 않음</span>`);
+  const asOf = R.map(d => d.as_of).sort().pop() || '';
+  const low = R.filter(d => d.vol_diff < 0).length;
+  let h = `<p class="meta">MyWater 일자료 ${asOf.slice(0, 4)}-${asOf.slice(4, 6)}-${asOf.slice(6, 8)} 기준 · ${esc(N.when)} 받음 · 견준 댐 ${R.length}곳 가운데 예년보다 적은 곳 <b>${low}곳</b></p><div class="rows one">`;
+  for (const d of R) {
+    const m = meta(d.key), w = Math.abs(d.vol_diff) / max * 50;
+    h += `<div class="cmp${pick === d.key ? ' on' : ''}" data-row="${esc(d.key)}">
+      <div class="nm"><b>${esc(m.label)}</b></div>
+      <div class="dv"><b style="${d.vol_diff < 0 ? `right:50%;width:${w}%` : `left:50%;width:${w}%`};background:${diffColor(d.vol_diff)}"></b></div>
+      <div class="v">${sign(d.vol_diff)}<small>저수율 ${num(d.rate)}%</small></div></div>`;
+  }
+  h += `</div><p class="note">${esc(N.basis)}. 예년과 견준 값이지 가뭄 「단계」 판정은 아니에요. 홍수조절용 댐(평화의댐 · 군남 · 한탄강)은 평소 비워 두는 댐이라 견주지 않아요.${N.miss?.length ? ` 못 받은 댐: ${N.miss.map(k => esc(meta(k)?.label)).join(', ')}.` : ''}</p>`;
+  $('#panel').innerHTML = h;
+  document.querySelectorAll('[data-row]').forEach(r => r.onclick = () => select(r.dataset.row));
+  const det = $('#detail');
+  if (!pick || !by[pick]) { det.hidden = true; return; }
+  const m = meta(pick), d = by[pick];
+  det.hidden = false;
+  det.innerHTML = `<h3>${esc(m.label)}</h3><p class="sub">${esc(m.basin)}${m.river && m.river !== m.basin ? ' · ' + esc(m.river) : ''} · ${d.as_of.slice(4, 6)}월 ${d.as_of.slice(6, 8)}일 일자료</p>
+    <div class="facts">
+      <div class="fact"><span>지금 저수량</span><b>${vol(d.vol, m.total_mcm)}</b><br><small>${num(d.vol)} 백만㎥</small></div>
+      <div class="fact"><span>예년 이맘때</span><b>${vol(d.vol_normal, m.total_mcm)}</b><br><small>${num(d.vol_normal)} 백만㎥</small></div>
+      <div class="fact"><span>예년과 차이</span><b>${sign(d.vol_diff)}</b></div>
+      <div class="fact"><span>올해 내린 비(누가)</span><b>${num(d.rain)} mm</b><br><small>예년보다 ${sign(d.rain_diff)}</small></div>
+      <div class="fact"><span>최근 10년 같은 날 평균 저수율</span><b>${num(d.rate10)}%</b><br><small>지금은 그보다 ${sign(d.rate10_diff, '%p')}</small></div>
+    </div>`;
+}
+
+/* ---------- 가뭄단계 ---------- */
+function drought() {
+  const D = DATA.drought;
+  if (!D?.dams?.length) { $('#panel').innerHTML = '<div class="empty">아직 받아 둔 자료가 없어요.</div>'; $('#detail').hidden = true; drawMap([], ''); return; }
+  const by = Object.fromEntries(D.dams.map(d => [d.key, d]));
+  // 연계댐군(소양강+충주, 안동+임하)은 묶인 댐에도 같은 단계를 칠한다
+  const stageOf = k => by[k] || D.dams.find(d => d.group?.includes(k));
+  drawMap(META.map(m => { const s = stageOf(m.key); return {key: s?.key || m.key, at: m.at, r: s ? 9 : 5,
+      fill: s?.stage ? css(STAGE[s.stage_ko]) : css('--faint'), title: `${m.label} ${s ? s.stage_ko : '곡선 없음'}`}; }),
+    Object.entries(STAGE).map(([k, v]) => `<span><i style="background:${css(v)}"></i>${k}</span>`).join('') + `<span><i style="background:${css('--faint')}"></i>곡선 없는 댐</span>`);
+  const bad = D.dams.filter(d => d.stage && d.stage !== 'NORMAL');
+  let h = `<p class="meta">${esc(D.when)} 계산 · 곡선이 있는 댐 ${D.dams.length}곳 가운데 가뭄 단계 <b>${bad.length}곳</b>${bad.length ? ' (' + bad.map(d => esc(d.key + '댐') + ' ' + d.stage_ko).join(', ') + ')' : ''}</p><div class="dgrid">`;
+  for (const d of D.dams) {
+    const c = d.stage ? css(STAGE[d.stage_ko]) : css('--faint');
+    h += `<div class="dcard${pick === d.key ? ' on' : ''}" data-row="${esc(d.key)}">
+      <div class="dhead"><h4>${esc(d.key)}댐 ${d.group ? `<small>${esc(d.group.join('+'))} 합산</small>` : ''}</h4><span class="badge" style="background:${c}">${esc(d.stage_ko)}</span></div>
+      ${d.stage ? `<p>${esc(d.date)} 저수량 ${num(d.vol)} 백만㎥${d.since && d.stage !== 'NORMAL' ? ` · ${esc(d.since)}부터` : ''}</p>${spark(d)}` : '<p>저수량 자료를 못 받았어요.</p>'}
+    </div>`;
+  }
+  h += `</div><p class="note">2025 댐용수공급조정기준(9차)의 단계별 저수량 곡선에 MyWater 일별 저수량(최근 545일)을 대어 이 페이지가 계산한 참고 값이에요. 정상회복선을 넘기 전까지는 단계를 내리지 않는 9차 규칙을 따랐어요. 정부 · K-water의 공식 가뭄 발표가 아니에요. 소양강은 충주와, 안동은 임하와 합친 저수량으로 판정해요(곡선이 합산 기준이에요).</p>`;
+  $('#panel').innerHTML = h;
+  document.querySelectorAll('[data-row]').forEach(r => r.onclick = () => select(r.dataset.row));
+  const det = $('#detail');
+  if (!pick || !by[pick]?.stage) { det.hidden = true; return; }
+  const d = by[pick];
+  det.hidden = false;
+  det.innerHTML = `<h3>${esc(d.key)}댐 ${d.group ? `<small style="font-weight:400;color:var(--dim)">${esc(d.group.join(' + '))} 합산</small>` : ''}</h3>
+    <p class="sub">${esc(d.date)} 기준 · 가뭄단계 <b>${esc(d.stage_ko)}</b>${d.inst_ko !== d.stage_ko ? ` (그날 저수량만 보면 ${esc(d.inst_ko)})` : ''}</p>
+    <div class="facts">
+      <div class="fact"><span>지금 저수량</span><b>${num(d.vol)}</b> 백만㎥</div>
+      ${d.recovery != null ? `<div class="fact"><span>정상회복선</span><b>${num(d.recovery)}</b> 백만㎥</div>` : ''}
+      ${Object.entries(d.lines).map(([k, v]) => `<div class="fact"><span>${k} 단계선</span><b>${num(v)}</b> 백만㎥</div>`).join('')}
+    </div>
+    <p class="note">단계선은 날짜마다 달라요. 위 값은 ${esc(d.date)} 기준이에요.</p>`;
+}
+
+// 최근 120일 저수량 + 오늘 단계선
+function spark(d) {
+  const t = d.trend || [];
+  if (t.length < 2) return '';
+  const lines = Object.entries(d.lines);
+  const vals = t.concat(lines.map(([, v]) => v), d.recovery ?? []);
+  const lo = Math.min(...vals) * 0.95, hi = Math.max(...vals) * 1.03;
+  const W = 300, H = 80, y = v => H - 4 - (v - lo) / (hi - lo) * (H - 8);
+  const path = t.map((v, i) => `${i ? 'L' : 'M'}${(i / (t.length - 1) * W).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  const ln = lines.map(([k, v]) => `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${css(STAGE[k])}" stroke-width="1" stroke-dasharray="3 3"/>`).join('');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-label="최근 120일 저수량">${ln}<path d="${path}" fill="none" stroke="${css('--water')}" stroke-width="2"/></svg>`;
+}
+</script>
+</body>
+</html>

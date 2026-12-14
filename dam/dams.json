@@ -1,0 +1,689 @@
+{
+"spec_source": "한국수자원공사_수문제원현황_20241231 (공공데이터포털)",
+"dams": [
+{
+"key": "소양강",
+"label": "소양강댐",
+"basin": "한강",
+"mw": "소양강댐",
+"flood": false,
+"at": [
+127.814,
+37.945
+],
+"river": "북한강",
+"height_m": 123.0,
+"total_mcm": 2900.0,
+"normal_el": 193.5,
+"lwl_el": 150.0,
+"top_el": 203.0,
+"flood_limit_el": 190.3
+},
+{
+"key": "충주",
+"label": "충주댐",
+"basin": "한강",
+"mw": "충주댐",
+"flood": false,
+"at": [
+127.992,
+37.006
+],
+"river": "남한강",
+"height_m": 97.5,
+"total_mcm": 2750.0,
+"normal_el": 141.0,
+"lwl_el": 110.0,
+"top_el": 147.5,
+"flood_limit_el": 138.0
+},
+{
+"key": "횡성",
+"label": "횡성댐",
+"basin": "한강",
+"mw": "횡성댐",
+"flood": false,
+"at": [
+128.031,
+37.544
+],
+"river": "섬강",
+"height_m": 48.5,
+"total_mcm": 87.0,
+"normal_el": 180.0,
+"lwl_el": 160.0,
+"top_el": 184.0,
+"flood_limit_el": 178.2
+},
+{
+"key": "광동",
+"label": "광동댐",
+"basin": "한강",
+"mw": "광동댐",
+"flood": false,
+"at": [
+128.947,
+37.344
+],
+"river": "골지천",
+"height_m": 39.5,
+"total_mcm": 11.0,
+"normal_el": 672.0,
+"lwl_el": 662.0,
+"top_el": 678.5,
+"flood_limit_el": 672.0
+},
+{
+"key": "평화의댐",
+"label": "평화의댐",
+"basin": "한강",
+"mw": "평화의댐(3단계)",
+"flood": true,
+"at": [
+127.846,
+38.21
+],
+"river": "북한강",
+"height_m": 125.0,
+"total_mcm": 2630.0,
+"normal_el": 0.0,
+"lwl_el": 160.0,
+"top_el": 270.0,
+"flood_limit_el": 0.0
+},
+{
+"key": "군남",
+"label": "군남댐",
+"basin": "한강",
+"mw": "군남댐",
+"flood": true,
+"at": [
+127.017,
+38.105
+],
+"river": "임진강",
+"height_m": 26.0,
+"total_mcm": 72.0,
+"normal_el": 31.0,
+"lwl_el": 23.0,
+"top_el": 45.0,
+"flood_limit_el": 23.0
+},
+{
+"key": "한탄강",
+"label": "한탄강댐",
+"basin": "한강",
+"mw": "한탄강댐",
+"flood": true,
+"at": [
+127.134,
+38.063
+],
+"river": "한탄강",
+"height_m": 83.5,
+"total_mcm": 270.0,
+"normal_el": 0.0,
+"lwl_el": 55.0,
+"top_el": 119.5,
+"flood_limit_el": 0.0
+},
+{
+"key": "달방",
+"label": "달방댐",
+"basin": "한강",
+"mw": "달방댐",
+"flood": false,
+"at": [
+129.037,
+37.506
+],
+"river": "신흥천",
+"height_m": 53.5,
+"total_mcm": 8.0,
+"normal_el": 112.0,
+"lwl_el": 80.0,
+"top_el": 117.0,
+"flood_limit_el": 112.0
+},
+{
+"key": "안동",
+"label": "안동댐",
+"basin": "낙동강",
+"mw": "안동댐",
+"flood": false,
+"at": [
+128.774,
+36.586
+],
+"river": "낙동강",
+"height_m": 83.0,
+"total_mcm": 1248.0,
+"normal_el": 160.0,
+"lwl_el": 130.0,
+"top_el": 166.0,
+"flood_limit_el": null
+},
+{
+"key": "임하",
+"label": "임하댐",
+"basin": "낙동강",
+"mw": "임하댐",
+"flood": false,
+"at": [
+128.882,
+36.538
+],
+"river": "낙동강",
+"height_m": 73.0,
+"total_mcm": 595.0,
+"normal_el": 163.0,
+"lwl_el": 137.0,
+"top_el": 168.0,
+"flood_limit_el": 161.7
+},
+{
+"key": "합천",
+"label": "합천댐",
+"basin": "낙동강",
+"mw": "합천댐",
+"flood": false,
+"at": [
+128.031,
+35.534
+],
+"river": "황강",
+"height_m": 96.0,
+"total_mcm": 790.0,
+"normal_el": 176.0,
+"lwl_el": 140.0,
+"top_el": 181.0,
+"flood_limit_el": null
+},
+{
+"key": "남강",
+"label": "남강댐",
+"basin": "낙동강",
+"mw": "남강댐",
+"flood": false,
+"at": [
+128.035,
+35.162
+],
+"river": "남강",
+"height_m": 34.0,
+"total_mcm": 309.0,
+"normal_el": 41.0,
+"lwl_el": 32.0,
+"top_el": 51.0,
+"flood_limit_el": null
+},
+{
+"key": "밀양",
+"label": "밀양댐",
+"basin": "낙동강",
+"mw": "밀양댐",
+"flood": false,
+"at": [
+128.93,
+35.483
+],
+"river": "단장천",
+"height_m": 89.5,
+"total_mcm": 74.0,
+"normal_el": 207.2,
+"lwl_el": 150.0,
+"top_el": 213.0,
+"flood_limit_el": null
+},
+{
+"key": "영주",
+"label": "영주댐",
+"basin": "낙동강",
+"mw": "영주댐",
+"flood": false,
+"at": [
+128.655,
+36.723
+],
+"river": "낙동강",
+"height_m": 55.5,
+"total_mcm": 181.0,
+"normal_el": 161.0,
+"lwl_el": 135.0,
+"top_el": 168.0,
+"flood_limit_el": 156.7
+},
+{
+"key": "군위",
+"label": "군위댐",
+"basin": "낙동강",
+"mw": "군위댐",
+"flood": false,
+"at": [
+128.795,
+36.119
+],
+"river": "위천",
+"height_m": 45.0,
+"total_mcm": 49.0,
+"normal_el": 204.0,
+"lwl_el": 181.0,
+"top_el": 208.4,
+"flood_limit_el": null
+},
+{
+"key": "김천부항",
+"label": "김천부항댐",
+"basin": "낙동강",
+"mw": "김천부항댐",
+"flood": false,
+"at": [
+128.004,
+35.981
+],
+"river": "부항천",
+"height_m": 64.0,
+"total_mcm": 54.0,
+"normal_el": 195.0,
+"lwl_el": 165.0,
+"top_el": 201.4,
+"flood_limit_el": 193.5
+},
+{
+"key": "보현산",
+"label": "보현산댐",
+"basin": "낙동강",
+"mw": "보현산댐",
+"flood": false,
+"at": [
+128.949,
+36.126
+],
+"river": "낙동강",
+"height_m": 58.5,
+"total_mcm": 22.0,
+"normal_el": 236.0,
+"lwl_el": 208.0,
+"top_el": 241.0,
+"flood_limit_el": 236.0
+},
+{
+"key": "성덕",
+"label": "성덕댐",
+"basin": "낙동강",
+"mw": "성덕댐",
+"flood": false,
+"at": [
+128.964,
+36.241
+],
+"river": "낙동강",
+"height_m": 58.5,
+"total_mcm": 28.0,
+"normal_el": 364.0,
+"lwl_el": 333.0,
+"top_el": 368.5,
+"flood_limit_el": 362.0
+},
+{
+"key": "운문",
+"label": "운문댐",
+"basin": "낙동강",
+"mw": "운문댐",
+"flood": false,
+"at": [
+128.917,
+35.723
+],
+"river": "동창천",
+"height_m": 55.0,
+"total_mcm": 135.0,
+"normal_el": 150.0,
+"lwl_el": 122.0,
+"top_el": 155.1,
+"flood_limit_el": 150.0
+},
+{
+"key": "영천",
+"label": "영천댐",
+"basin": "낙동강",
+"mw": "영천댐",
+"flood": false,
+"at": [
+129.013,
+36.064
+],
+"river": "자호천",
+"height_m": 42.0,
+"total_mcm": 96.0,
+"normal_el": 156.8,
+"lwl_el": 138.0,
+"top_el": 162.0,
+"flood_limit_el": 156.8
+},
+{
+"key": "사연",
+"label": "사연댐",
+"basin": "낙동강",
+"mw": "사연댐",
+"flood": false,
+"at": [
+129.196,
+35.58
+],
+"river": "대곡천",
+"height_m": 46.0,
+"total_mcm": 25.0,
+"normal_el": 60.0,
+"lwl_el": 45.0,
+"top_el": 66.4,
+"flood_limit_el": 60.0
+},
+{
+"key": "대암",
+"label": "대암댐",
+"basin": "낙동강",
+"mw": "대암댐",
+"flood": false,
+"at": [
+129.182,
+35.545
+],
+"river": "둔기천",
+"height_m": 27.0,
+"total_mcm": 10.0,
+"normal_el": 48.5,
+"lwl_el": 44.5,
+"top_el": 55.0,
+"flood_limit_el": 48.5
+},
+{
+"key": "선암",
+"label": "선암댐",
+"basin": "낙동강",
+"mw": "선암댐",
+"flood": false,
+"at": [
+129.317,
+35.517
+],
+"river": "여천천",
+"height_m": 22.0,
+"total_mcm": 2.0,
+"normal_el": 30.0,
+"lwl_el": 22.5,
+"top_el": 32.0,
+"flood_limit_el": 30.0
+},
+{
+"key": "대곡",
+"label": "대곡댐",
+"basin": "낙동강",
+"mw": "대곡댐",
+"flood": false,
+"at": [
+129.167,
+35.617
+],
+"river": "대곡천",
+"height_m": 52.0,
+"total_mcm": 29.0,
+"normal_el": 120.0,
+"lwl_el": 91.0,
+"top_el": 126.8,
+"flood_limit_el": 120.0
+},
+{
+"key": "감포",
+"label": "감포댐",
+"basin": "낙동강",
+"mw": "감포댐",
+"flood": false,
+"at": [
+129.5,
+35.833
+],
+"river": "오류천",
+"height_m": 35.0,
+"total_mcm": 2.0,
+"normal_el": 40.0,
+"lwl_el": 21.0,
+"top_el": 44.0,
+"flood_limit_el": 40.0
+},
+{
+"key": "안계",
+"label": "안계댐",
+"basin": "낙동강",
+"mw": "안계댐",
+"flood": false,
+"at": [
+129.272,
+36.007
+],
+"river": "제2칠성천",
+"height_m": 32.5,
+"total_mcm": 18.0,
+"normal_el": 43.9,
+"lwl_el": 31.0,
+"top_el": 46.9,
+"flood_limit_el": 43.9
+},
+{
+"key": "연초",
+"label": "연초댐",
+"basin": "낙동강",
+"mw": "연초댐",
+"flood": false,
+"at": [
+128.665,
+34.942
+],
+"river": "연초천",
+"height_m": 24.5,
+"total_mcm": 5.0,
+"normal_el": 48.0,
+"lwl_el": 36.3,
+"top_el": 52.0,
+"flood_limit_el": 48.0
+},
+{
+"key": "구천",
+"label": "구천댐",
+"basin": "낙동강",
+"mw": "구천댐",
+"flood": false,
+"at": [
+128.632,
+34.809
+],
+"river": "구천천",
+"height_m": 50.0,
+"total_mcm": 10.0,
+"normal_el": 93.0,
+"lwl_el": 58.0,
+"top_el": 96.0,
+"flood_limit_el": 93.0
+},
+{
+"key": "대청",
+"label": "대청댐",
+"basin": "금강",
+"mw": "대청댐",
+"flood": false,
+"at": [
+127.481,
+36.478
+],
+"river": "금강",
+"height_m": 72.0,
+"total_mcm": 1490.0,
+"normal_el": 76.5,
+"lwl_el": 60.0,
+"top_el": 83.0,
+"flood_limit_el": null
+},
+{
+"key": "용담",
+"label": "용담댐",
+"basin": "금강",
+"mw": "용담댐",
+"flood": false,
+"at": [
+127.526,
+35.944
+],
+"river": "금강",
+"height_m": 70.0,
+"total_mcm": 815.0,
+"normal_el": 263.5,
+"lwl_el": 228.5,
+"top_el": 268.5,
+"flood_limit_el": 261.5
+},
+{
+"key": "보령",
+"label": "보령댐",
+"basin": "금강",
+"mw": "보령댐",
+"flood": false,
+"at": [
+126.647,
+36.25
+],
+"river": "웅천천",
+"height_m": 50.0,
+"total_mcm": 117.0,
+"normal_el": 74.0,
+"lwl_el": 50.0,
+"top_el": 79.0,
+"flood_limit_el": null
+},
+{
+"key": "부안",
+"label": "부안댐",
+"basin": "금강",
+"mw": "부안댐",
+"flood": false,
+"at": [
+126.561,
+35.678
+],
+"river": "직소천",
+"height_m": 50.0,
+"total_mcm": 50.0,
+"normal_el": 41.2,
+"lwl_el": 23.0,
+"top_el": 49.0,
+"flood_limit_el": 41.2
+},
+{
+"key": "장흥",
+"label": "장흥댐",
+"basin": "영산강",
+"mw": "장흥댐",
+"flood": false,
+"at": [
+126.885,
+34.752
+],
+"river": "탐진강",
+"height_m": 53.0,
+"total_mcm": 191.0,
+"normal_el": 82.0,
+"lwl_el": 55.0,
+"top_el": 85.0,
+"flood_limit_el": 79.0
+},
+{
+"key": "평림",
+"label": "평림댐",
+"basin": "영산강",
+"mw": "평림댐",
+"flood": false,
+"at": [
+126.685,
+35.287
+],
+"river": "평림천",
+"height_m": 37.3,
+"total_mcm": 9.0,
+"normal_el": 109.7,
+"lwl_el": 91.6,
+"top_el": 116.0,
+"flood_limit_el": 109.7
+},
+{
+"key": "섬진강",
+"label": "섬진강댐",
+"basin": "섬진강",
+"mw": "섬진강댐",
+"flood": false,
+"at": [
+127.11,
+35.542
+],
+"river": "섬진강",
+"height_m": 64.0,
+"total_mcm": 466.0,
+"normal_el": 196.5,
+"lwl_el": 154.5,
+"top_el": 200.0,
+"flood_limit_el": null
+},
+{
+"key": "주암",
+"label": "주암댐",
+"basin": "섬진강",
+"mw": "주암(본)",
+"flood": false,
+"at": [
+127.238,
+35.064
+],
+"river": "보성강",
+"height_m": 58.0,
+"total_mcm": 457.0,
+"normal_el": 108.5,
+"lwl_el": 85.0,
+"top_el": 115.0,
+"flood_limit_el": null
+},
+{
+"key": "주암조절지",
+"label": "주암조절지댐",
+"basin": "섬진강",
+"mw": "주암조절지댐",
+"flood": false,
+"at": [
+127.418,
+34.949
+],
+"river": "이사천",
+"height_m": 99.9,
+"total_mcm": 250.0,
+"normal_el": 108.5,
+"lwl_el": 60.0,
+"top_el": 115.0,
+"flood_limit_el": 108.5
+},
+{
+"key": "수어",
+"label": "수어댐",
+"basin": "섬진강",
+"mw": "수어댐",
+"flood": false,
+"at": [
+127.72,
+35.032
+],
+"river": "수어천",
+"height_m": 67.0,
+"total_mcm": 28.0,
+"normal_el": 64.0,
+"lwl_el": 44.0,
+"top_el": 69.2,
+"flood_limit_el": 64.0
+}
+]
+}

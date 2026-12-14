@@ -37,3 +37,10 @@
   외부로 보내는 요청은 없다.
 - `bangul/` — 톡톡 방울이(K-water 로비 AI 안내 키오스크) 소개 영상 `bangul.mp4`(720p) · `poster.jpg`. 키오스크는 사내 서버가 있어야 돌아서 웹에는 영상만 둔다.
   본관 안내도 · 층 · 점심 화면은 영상에 넣지 않는다.
+- `dam/` — 댐 물 사정 판. 주소는 `https://eum-jium.github.io/dam/`. 톡톡 방울이 키오스크(`kwater-kiosk/tokbang-kiosk`)의 실시간 물 정보 화면 가운데
+  댐 수위 · 예년 대비 저수량 · 가뭄단계를 떼어 온 것이다(키오스크의 `dam.py` · `drymw.py` · `drought.py` 를 `dam/fetch.py` 하나로 옮김).
+  자료는 K-water MyWater MCP 서버(`https://mcp.naru.build/mcp`, 키 없음)에서 GitHub Actions(`.github/workflows/dam-data.yml`)가 하루 세 번
+  (한국 시간 07:10 · 13:10 · 19:10) 받아 `dam/data.json` 으로 커밋한다. 페이지는 그 파일만 읽어서 방문객마다 MyWater 를 부르지 않는다.
+  예년 대비 · 가뭄단계는 일자료라 그날 첫 번에만 받는다. 손으로 돌리려면 Actions 의 dam-data → Run workflow.
+  `dam/curves/` 는 2025 댐용수공급조정기준(9차) 단계별 저수량 곡선(15개 댐), `dam/dams.json` 은 38곳 목록 · 자리 · 제원(수문제원현황 2024-12-31),
+  `dam/korea_map.json` 은 시도 경계(southkorea-maps). 출처 링크와 MyWater 브랜드 문구는 페이지 아래에 늘 보인다(MyWater 연계 조건).

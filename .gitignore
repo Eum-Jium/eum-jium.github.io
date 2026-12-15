@@ -1,0 +1,10 @@
+# OS 찌꺼기
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 비밀 · 이 PC 전용 설정
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
